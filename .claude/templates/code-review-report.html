@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code review report</title>
+<style>
+:root {
+  --bg: #f5f6f8; --panel: #ffffff; --ink: #1c2330; --muted: #5d6878; --line: #dde1e7;
+  --accent: #2456c5; --code-bg: #f3f4f7; --hl: #ffe9a8; --hl-edge: #d99a00;
+  --p1: #b3261e; --p2: #b25a00; --p3: #1f62b8; --p4: #5d6878; --ok: #1b7a3d; --track: #e4e7ec;
+}
+[data-theme="dark"] {
+  --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #9aa5b5; --line: #2e3542;
+  --accent: #8ab0ff; --code-bg: #141820; --hl: #4a3c0c; --hl-edge: #e0b030;
+  --p1: #ff8a80; --p2: #ffb561; --p3: #8ab8ff; --p4: #9aa5b5; --ok: #6fd48f; --track: #2e3542;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, "Segoe UI", Roboto, Arial, sans-serif; }
+header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 16px 24px; display: flex; gap: 16px; align-items: flex-start; }
+header h1 { margin: 0; font-size: 20px; }
+header .meta { color: var(--muted); font-size: 13px; margin-top: 4px; overflow-wrap: anywhere; }
+header .grow { flex: 1; min-width: 0; }
+button, select, input[type="search"] { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; }
+button { cursor: pointer; }
+button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+nav { background: var(--panel); border-bottom: 1px solid var(--line); padding: 0 16px; display: flex; flex-wrap: wrap; gap: 2px; position: sticky; top: 0; z-index: 2; }
+nav button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 10px 12px; color: var(--muted); background: none; }
+nav button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+nav .count { margin-left: 6px; font-size: 12px; padding: 1px 7px; border-radius: 10px; background: var(--track); color: var(--ink); }
+main { max-width: 1180px; margin: 0 auto; padding: 20px 24px 60px; }
+section[hidden] { display: none; }
+h2 { font-size: 17px; margin: 26px 0 10px; }
+h3 { font-size: 15px; margin: 22px 0 8px; overflow-wrap: anywhere; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.card, .finding, .box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+.card .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.card .big { font-size: 30px; font-weight: 700; line-height: 1.2; }
+.card .sub { color: var(--muted); font-size: 13px; }
+table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bar { position: relative; height: 10px; background: var(--track); border-radius: 5px; min-width: 120px; }
+.bar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--accent); }
+.bar > b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
+.badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 10px; border: 1px solid currentColor; white-space: nowrap; }
+.p1 { color: var(--p1); } .p2 { color: var(--p2); } .p3 { color: var(--p3); } .p4 { color: var(--p4); } .ok { color: var(--ok); }
+.tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 6px; }
+.tools input[type="search"] { flex: 1; min-width: 180px; }
+.finding { margin: 10px 0; border-left: 4px solid var(--p4); }
+.finding.pr1 { border-left-color: var(--p1); } .finding.pr2 { border-left-color: var(--p2); } .finding.pr3 { border-left-color: var(--p3); }
+.finding.done { opacity: .55; }
+.finding .head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.finding .title { font-weight: 600; flex: 1; min-width: 200px; }
+.tag { font: 600 13px ui-monospace, Consolas, monospace; padding: 1px 8px; border-radius: 4px; background: var(--track); white-space: nowrap; }
+.tagrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
+.tagrow button { padding: 1px 8px; font-size: 12px; }
+.tagrow input { font: inherit; font-size: 13px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; width: 150px; }
+.finding .where { color: var(--muted); font-size: 13px; font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; margin: 2px 0 8px; }
+.finding .lbl { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 10px 0 2px; }
+.finding p { margin: 0; }
+pre { margin: 4px 0 0; background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; overflow-x: auto; font: 13px/1.5 ui-monospace, Consolas, "Courier New", monospace; padding: 6px 0; }
+pre .ln { display: block; padding: 0 12px 0 0; white-space: pre; border-left: 3px solid transparent; }
+pre .ln.hl { background: var(--hl); border-left-color: var(--hl-edge); }
+pre .no { display: inline-block; width: 4.5em; padding-right: 1em; text-align: right; color: var(--muted); user-select: none; }
+pre.plain { padding: 8px 12px; white-space: pre; }
+a { color: var(--accent); }
+ol.order { margin: 0; padding-left: 22px; } ol.order li { margin: 4px 0; }
+.empty { color: var(--muted); padding: 20px 0; }
+.note { color: var(--muted); font-size: 13px; margin-top: 6px; }
+@media print { nav, .tools, #themeBtn { display: none; } section[hidden] { display: block; } body { background: #fff; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="grow"><h1 id="title">Code review report</h1><div class="meta" id="meta"></div></div>
+  <button id="themeBtn" type="button" aria-label="Switch between light and dark theme">Theme</button>
+</header>
+<nav id="tabs" role="tablist" aria-label="Report sections"></nav>
+<main id="main"></main>
+
+<!-- REPORT DATA: the review replaces the one line between the script tags with its JSON. -->
+<script id="report-data" type="application/json">
+{"placeholder": true}
+</script>
+
+<script>
+(function () {
+  "use strict";
+  var data = JSON.parse(document.getElementById("report-data").textContent);
+  var AREAS = [
+    { key: "bugs", label: "Bugs", weight: 25 },
+    { key: "nulls", label: "Null safety", weight: 10 },
+    { key: "security", label: "Security", weight: 15 },
+    { key: "reliability", label: "Reliability", weight: 10 },
+    { key: "gates", label: "Quality gates", weight: 10 },
+    { key: "tests", label: "Tests and coverage", weight: 10 },
+    { key: "docs", label: "Documentation", weight: 10 },
+    { key: "design", label: "Design and code smells", weight: 10 },
+    { key: "jvm", label: "JVM load", weight: 10 },
+    { key: "improve", label: "Improvements", weight: 0 }
+  ];
+  var PRIORITY = { 1: "P1 Blocker", 2: "P2 Major", 3: "P3 Minor", 4: "P4 Nit" };
+  var PENALTY = { 1: 25, 2: 10, 3: 3, 4: 1 };
+  var findings = (data.findings || []).slice().sort(function (a, b) { return a.priority - b.priority; });
+  var reviewed = data.areasReviewed && data.areasReviewed.length ? data.areasReviewed : AREAS.map(function (a) { return a.key; });
+  var storeKey = "code-review:" + location.pathname.split("/").pop() + ":";
+
+  function el(tag, attrs) {
+    var node = document.createElement(tag), i, child;
+    for (var name in attrs || {}) {
+      if (name === "text") { node.textContent = attrs[name]; } else if (name === "on") { node.addEventListener(attrs.on[0], attrs.on[1]); } else { node.setAttribute(name, attrs[name]); }
+    }
+    for (i = 2; i < arguments.length; i++) {
+      child = arguments[i];
+      if (child !== null && child !== undefined) { node.appendChild(typeof child === "string" ? document.createTextNode(child) : child); }
+    }
+    return node;
+  }
+  function load(key) { try { return localStorage.getItem(storeKey + key); } catch (e) { return null; } }
+  function save(key, value) { try { localStorage.setItem(storeKey + key, value); } catch (e) { /* storage unavailable */ } }
+  function inArea(key) { return findings.filter(function (f) { return f.area === key; }); }
+  function countBy(list, priority) { return list.filter(function (f) { return f.priority === priority; }).length; }
+  function areaScore(key) {
+    return Math.max(0, 100 - inArea(key).reduce(function (sum, f) { return sum + (PENALTY[f.priority] || 0); }, 0));
+  }
+  function overallScore() {
+    var total = 0, weight = 0;
+    AREAS.forEach(function (a) { if (a.weight && reviewed.indexOf(a.key) >= 0) { total += areaScore(a.key) * a.weight; weight += a.weight; } });
+    if (!weight) { return null; }
+    var score = Math.round(total / weight);
+    return countBy(findings, 1) ? Math.min(score, 59) : score;
+  }
+  function grade(score) { return score >= 90 ? "A" : score >= 80 ? "B" : score >= 70 ? "C" : score >= 60 ? "D" : "E"; }
+  function bar(percent, minimum) {
+    var node = el("div", { "class": "bar" }, el("i", { style: "width:" + Math.max(0, Math.min(100, percent)) + "%" }));
+    if (typeof minimum === "number") { node.appendChild(el("b", { style: "left:" + minimum + "%", title: "Minimum " + minimum + "%" })); }
+    return node;
+  }
+  function badge(priority) { return el("span", { "class": "badge p" + priority, text: PRIORITY[priority] || "P" + priority }); }
+  function card(label, big, sub, cls) {
+    return el("div", { "class": "card" }, el("div", { "class": "label", text: label }), el("div", { "class": "big " + (cls || ""), text: String(big) }), el("div", { "class": "sub", text: sub || "" }));
+  }
+  function table(headers, rows) {
+    var body = el("tbody");
+    rows.forEach(function (cells) {
+      var tr = el("tr");
+      cells.forEach(function (cell) { tr.appendChild(cell && cell.nodeType ? cell : el("td", { text: cell === undefined || cell === null ? "" : String(cell) })); });
+      body.appendChild(tr);
+    });
+    var headRow = el("tr");
+    headers.forEach(function (h) { headRow.appendChild(el("th", { text: h })); });
+    return el("table", {}, el("thead", {}, headRow), body);
+  }
+  function td(child, cls) { return el("td", cls ? { "class": cls } : {}, child); }
+
+  function codeBlock(code) {
+    var pre = el("pre"), start = code.start || 1, marked = code.highlight || [];
+    (code.lines || []).forEach(function (text, i) {
+      var number = start + i;
+      pre.appendChild(el("span", { "class": "ln" + (marked.indexOf(number) >= 0 ? " hl" : "") }, el("span", { "class": "no", text: String(number) }), text === "" ? " " : text));
+    });
+    return pre;
+  }
+  function findingCard(f) {
+    var done = load(f.id) === "1";
+    var box = el("input", { type: "checkbox", id: "chk-" + f.id });
+    box.checked = done;
+    var node = el("article", { "class": "finding pr" + f.priority + (done ? " done" : ""), id: "finding-" + f.id, "data-priority": String(f.priority) });
+    box.addEventListener("change", function () { save(f.id, box.checked ? "1" : "0"); node.classList.toggle("done", box.checked); refreshProgress(); applyFilters(); });
+    var copy = el("button", { type: "button", text: "Copy tag" });
+    copy.addEventListener("click", function () {
+      var done = function () { copy.textContent = "Copied"; setTimeout(function () { copy.textContent = "Copy tag"; }, 1200); };
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(f.id).then(done, function () { window.prompt("Copy the tag:", f.id); }); } else { window.prompt("Copy the tag:", f.id); }
+    });
+    var ticket = el("input", { type: "text", placeholder: "Jira ticket", "aria-label": "Jira ticket for " + f.id });
+    ticket.value = load("jira:" + f.id) || "";
+    ticket.addEventListener("change", function () { save("jira:" + f.id, ticket.value.trim()); });
+    node.appendChild(el("div", { "class": "tagrow" }, el("span", { "class": "tag", text: f.id }), copy, ticket));
+    node.appendChild(el("div", { "class": "head" }, badge(f.priority), f.confidence ? el("span", { "class": "badge p4", text: f.confidence + " confidence" }) : null, el("span", { "class": "title", text: f.title }), el("label", {}, box, " Resolved")));
+    var where = (f.file || "") + (f.line ? ":" + f.line : "") + (f.method ? "  ·  " + f.method : "");
+    node.appendChild(el("div", { "class": "where", text: where }));
+    if (f.why) { node.appendChild(el("div", { "class": "lbl", text: "Why it matters" })); node.appendChild(el("p", { text: f.why })); }
+    if (f.code && f.code.lines && f.code.lines.length) { node.appendChild(el("div", { "class": "lbl", text: "Code of concern" })); node.appendChild(codeBlock(f.code)); }
+    if (f.fix || f.fixCode) { node.appendChild(el("div", { "class": "lbl", text: "Suggested change" })); }
+    if (f.fix) { node.appendChild(el("p", { text: f.fix })); }
+    if (f.fixCode) { node.appendChild(el("pre", { "class": "plain", text: f.fixCode })); }
+    if (f.validation) { node.appendChild(el("div", { "class": "lbl", text: "How to prove the fix" })); node.appendChild(el("p", { text: f.validation })); }
+    if (f.note) { node.appendChild(el("p", { "class": "note", text: f.note })); }
+    return node;
+  }
+
+  function summarySection() {
+    var s = el("section", { id: "panel-summary", role: "tabpanel" });
+    var score = overallScore();
+    var cards = el("div", { "class": "cards" });
+    cards.appendChild(card("Overall score", score === null ? "n/a" : score + " / 100", score === null ? "" : "Grade " + grade(score)));
+    cards.appendChild(card("Verdict", data.verdict || "n/a", data.focus ? "Scope: " + data.focus : ""));
+    [1, 2, 3, 4].forEach(function (p) { cards.appendChild(card(PRIORITY[p], countBy(findings, p), "findings", "p" + p)); });
+    cards.appendChild(el("div", { "class": "card" }, el("div", { "class": "label", text: "Resolved" }), el("div", { "class": "big", id: "progress" }), el("div", { "class": "sub", text: "ticked in this browser" })));
+    s.appendChild(cards);
+    if (data.summary) { s.appendChild(el("h2", { text: "Overview" })); s.appendChild(el("div", { "class": "box", text: data.summary })); }
+
+    s.appendChild(el("h2", { text: "Test coverage" }));
+    if (data.coverage && data.coverage.length) {
+      s.appendChild(table(["Measure", "Covered", "", "Minimum", "Status"], data.coverage.map(function (c) {
+        var hasMin = typeof c.minimum === "number", pass = !hasMin || c.percent >= c.minimum;
+        return [c.label, td(c.percent + "%", "num"), td(bar(c.percent, c.minimum)), td(hasMin ? c.minimum + "%" : "not enforced", "num"),
+          el("td", { "class": pass ? "ok" : "p1", text: hasMin ? (pass ? "Meets minimum" : "Below minimum") : "No minimum" })];
+      })));
+    } else { s.appendChild(el("div", { "class": "box", text: "Coverage was not measured." })); }
+    if (data.coverageNote) { s.appendChild(el("div", { "class": "note", text: data.coverageNote })); }
+    if (data.coverageByClass && data.coverageByClass.length) {
+      s.appendChild(el("h2", { text: "Least-covered classes" }));
+      s.appendChild(table(["Class", "Instruction", "", "Branch", "Missed lines"], data.coverageByClass.map(function (c) {
+        return [c.className, td(c.instruction + "%", "num"), td(bar(c.instruction)), td(typeof c.branch === "number" ? c.branch + "%" : "", "num"), td(c.missedLines === undefined ? "" : String(c.missedLines), "num")];
+      })));
+    }
+
+    s.appendChild(el("h2", { text: "Score by area" }));
+    s.appendChild(table(["Area", "Score", "", "P1", "P2", "P3", "P4"], AREAS.filter(function (a) { return a.weight; }).map(function (a) {
+      var list = inArea(a.key);
+      if (reviewed.indexOf(a.key) < 0) { return [a.label, td("not reviewed", "num"), "", "", "", "", ""]; }
+      return [a.label, td(String(areaScore(a.key)), "num"), td(bar(areaScore(a.key))), td(String(countBy(list, 1)), "num"), td(String(countBy(list, 2)), "num"), td(String(countBy(list, 3)), "num"), td(String(countBy(list, 4)), "num")];
+    })));
+    s.appendChild(el("div", { "class": "note", text: "Each area starts at 100 and loses 25 per P1, 10 per P2, 3 per P3 and 1 per P4 finding. The overall score is the weighted average of the reviewed areas (bugs 25, security 15, all others 10). While a P1 finding exists the overall score is capped at 59. Improvements are not scored." }));
+
+    if (data.gates && data.gates.length) {
+      s.appendChild(el("h2", { text: "Quality gates" }));
+      s.appendChild(table(["Gate", "Status", "Detail"], data.gates.map(function (g) {
+        return [g.name, el("td", { "class": g.status === "pass" ? "ok" : g.status === "not-run" ? "p4" : "p1", text: g.status }), g.detail || ""];
+      })));
+    }
+
+    s.appendChild(el("h2", { text: "What to change, in priority order" }));
+    if (!findings.length) { s.appendChild(el("div", { "class": "box", text: "No findings." })); }
+    [1, 2, 3, 4].forEach(function (p) {
+      var list = findings.filter(function (f) { return f.priority === p; });
+      if (!list.length) { return; }
+      s.appendChild(el("h3", {}, badge(p), " " + list.length + (list.length === 1 ? " change" : " changes")));
+      var ol = el("ol", { "class": "order" });
+      list.forEach(function (f) {
+        var link = el("a", { href: "#finding-" + f.id, text: f.title, on: ["click", function (e) { e.preventDefault(); goTo(f); }] });
+        ol.appendChild(el("li", {}, el("span", { "class": "tag", text: f.id }), " ", link, " — " + (f.className || f.file || "") + (f.line ? ":" + f.line : "") + " (" + areaLabel(f.area) + ")"));
+      });
+      s.appendChild(el("div", { "class": "box" }, ol));
+    });
+
+    if (data.good && data.good.length) {
+      s.appendChild(el("h2", { text: "What is good" }));
+      var ul = el("ul");
+      data.good.forEach(function (g) { ul.appendChild(el("li", { text: g })); });
+      s.appendChild(el("div", { "class": "box" }, ul));
+    }
+    if (data.checks && data.checks.length) {
+      s.appendChild(el("h2", { text: "Checks" }));
+      s.appendChild(table(["Check", "Ran", "Result"], data.checks.map(function (c) { return [c.name, c.ran ? "yes" : "no", c.result || ""]; })));
+    }
+    if (data.whitelisted && data.whitelisted.length) {
+      s.appendChild(el("h2", { text: "Whitelisted, not reported (" + data.whitelisted.length + ")" }));
+      s.appendChild(table(["Tag", "Ticket", "Area", "Class", "Accepted finding", "Reason"], data.whitelisted.map(function (w) {
+        return [td(el("span", { "class": "tag", text: w.tag || "" })), w.ticket || "", areaLabel(w.area), w.className || "", w.title || "", w.reason || ""];
+      })));
+      s.appendChild(el("div", { "class": "note", text: "These findings were accepted by the team and are left out of the tabs and the score. Remove an entry from review/whitelist.json and it is reported again." }));
+    }
+    if (data.limitations && data.limitations.length) {
+      s.appendChild(el("h2", { text: "Limits of this review" }));
+      var limits = el("ul");
+      data.limitations.forEach(function (x) { limits.appendChild(el("li", { text: x })); });
+      s.appendChild(el("div", { "class": "box" }, limits));
+    }
+    return s;
+  }
+  function areaLabel(key) { var a = AREAS.filter(function (x) { return x.key === key; })[0]; return a ? a.label : key; }
+
+  function areaSection(area) {
+    var s = el("section", { id: "panel-" + area.key, role: "tabpanel", hidden: "" });
+    var list = inArea(area.key);
+    if (!list.length) {
+      s.appendChild(el("div", { "class": "empty", text: reviewed.indexOf(area.key) < 0 ? "This area was not part of this review." : "No findings in this area." }));
+      return s;
+    }
+    var groups = {}, order = [];
+    list.forEach(function (f) { var k = f.className || f.file || "General"; if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(f); });
+    order.forEach(function (name) {
+      var group = el("div", { "class": "group" }, el("h3", { text: name + " (" + groups[name].length + ")" }));
+      groups[name].forEach(function (f) { group.appendChild(findingCard(f)); });
+      s.appendChild(group);
+    });
+    return s;
+  }
+
+  var search, prioritySelect, hideDone;
+  function applyFilters() {
+    var text = search.value.trim().toLowerCase(), priority = prioritySelect.value, hide = hideDone.checked;
+    Array.prototype.forEach.call(document.querySelectorAll(".finding"), function (node) {
+      var show = (!priority || node.getAttribute("data-priority") === priority) && (!hide || !node.classList.contains("done")) && (!text || node.textContent.toLowerCase().indexOf(text) >= 0);
+      node.hidden = !show;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".group"), function (group) {
+      group.hidden = !group.querySelector(".finding:not([hidden])");
+    });
+  }
+  function refreshProgress() {
+    var done = findings.filter(function (f) { return load(f.id) === "1"; }).length;
+    document.getElementById("progress").textContent = done + " of " + findings.length;
+  }
+  function selectTab(key) {
+    Array.prototype.forEach.call(document.querySelectorAll("nav button"), function (b) { b.setAttribute("aria-selected", b.getAttribute("data-key") === key ? "true" : "false"); });
+    Array.prototype.forEach.call(document.querySelectorAll("main section"), function (s) { s.hidden = s.id !== "panel-" + key; });
+    document.getElementById("tools").hidden = key === "summary";
+  }
+  function goTo(f) {
+    search.value = ""; prioritySelect.value = ""; hideDone.checked = false; applyFilters();
+    selectTab(f.area);
+    var node = document.getElementById("finding-" + f.id);
+    if (node) { node.scrollIntoView({ block: "center" }); }
+  }
+  function setTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    document.getElementById("themeBtn").textContent = theme === "dark" ? "Light theme" : "Dark theme";
+    try { localStorage.setItem("code-review:theme", theme); } catch (e) { /* storage unavailable */ }
+  }
+
+  var storedTheme = null;
+  try { storedTheme = localStorage.getItem("code-review:theme"); } catch (e) { /* storage unavailable */ }
+  setTheme(storedTheme || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+  document.getElementById("themeBtn").addEventListener("click", function () {
+    setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+
+  document.title = "Code review: " + (data.project || "");
+  document.getElementById("title").textContent = "Code review: " + (data.project || "");
+  document.getElementById("meta").textContent = [data.target && "Target: " + data.target, data.branch && "Branch: " + data.branch, data.commit && "Commit: " + data.commit, data.generated && "Generated: " + data.generated].filter(Boolean).join("   ·   ");
+
+  var tabs = document.getElementById("tabs"), main = document.getElementById("main");
+  search = el("input", { type: "search", placeholder: "Filter findings by text, class or file", "aria-label": "Filter findings", on: ["input", applyFilters] });
+  prioritySelect = el("select", { "aria-label": "Filter by priority", on: ["change", applyFilters] }, el("option", { value: "", text: "All priorities" }));
+  [1, 2, 3, 4].forEach(function (p) { prioritySelect.appendChild(el("option", { value: String(p), text: PRIORITY[p] })); });
+  hideDone = el("input", { type: "checkbox", on: ["change", applyFilters] });
+  main.appendChild(el("div", { "class": "tools", id: "tools", hidden: "" }, search, prioritySelect, el("label", {}, hideDone, " Hide resolved")));
+
+  function addTab(key, label, count) {
+    tabs.appendChild(el("button", { type: "button", role: "tab", "data-key": key, "aria-selected": "false", on: ["click", function () { selectTab(key); }] }, label, count === null ? null : el("span", { "class": "count", text: String(count) })));
+  }
+  addTab("summary", "Summary", null);
+  main.appendChild(summarySection());
+  AREAS.forEach(function (a) { addTab(a.key, a.label, inArea(a.key).length); main.appendChild(areaSection(a)); });
+  selectTab("summary");
+  refreshProgress();
+  var wanted = decodeURIComponent((location.hash || "").replace(/^#(finding-)?/, ""));
+  var target = wanted && findings.filter(function (f) { return f.id === wanted; })[0];
+  if (target) { goTo(target); }
+})();
+</script>
+</body>
+</html>
