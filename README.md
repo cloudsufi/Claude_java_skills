@@ -1,101 +1,146 @@
-# Java Dev Kit: slash commands for connector teams
+# Claude Java toolkit
 
-Twenty-one slash commands for Java and Gradle work. They work in any connector repository: a core library, a source implementation or a host adapter. They are generic versions of the java-dev-kit commands.
+A `.claude` folder for Java projects: one coding skill, two slash commands and seven review agents for Claude Code. Copy the folder into a Java repository and Claude Code picks it up; nothing has to be installed.
 
-The commands run only when you type them; Claude never starts one on its own. Everything after the command name is its argument, for example `/java-review src/main/java/com/acme/Pager.java`.
+| Piece | Name | What it does |
+| --- | --- | --- |
+| Skill | `java-coding` | Clean-code rules Claude follows whenever it writes or changes Java |
+| Command | `/commit-msg` | Writes a commit message: what changed, where, why, impact, security and scalability |
+| Command | `/code-review` | Runs the quality gates, reviews the code with seven parallel reviewers, and writes an HTML report |
+| Agents | `java-*-reviewer` | The seven read-only reviewers that `/code-review` starts |
 
-## Commands
+## Install
 
-| Command | What it does | With no argument |
-|---|---|---|
-| `/java-review` | Reviews a file, package, diff, branch or PR: correctness, concurrency, errors, performance, tests and connector data safety. Findings by severity, with fixes. | Reviews the uncommitted changes, or else the branch |
-| `/java-test` | Writes JUnit tests for a class, a method or a bug, with the test stack the repo already has. | Tests the changed classes that have no tests |
-| `/java-test-plan` | Plans the testing of a feature or module: layers, risk order, fakes, gates and CI. | Plans for the current module |
-| `/java-coverage` | Finds untested risky code with JaCoCo, lists the missing cases, and sets coverage and mutation gates. | Uses the current module |
-| `/java-standards` | Audits, fixes or sets up formatting and lint gates (Spotless, PMD, Checkstyle, SpotBugs, Error Prone). Takes `audit`, `fix` or `setup`. | Audits the current module |
-| `/javadoc` | Writes or fixes Javadoc and package-info, or builds the HTML API site (`site`). | Lists the documentation gaps and asks |
-| `/api-docs` | Documents a library API, an HTTP API as OpenAPI 3, a connector's configuration keys, or the source API it calls. | Detects which kinds apply |
-| `/adr` | Writes an Architecture Decision Record in the repo's format and numbering. | Asks for the decision |
-| `/c4` | Draws C4 context, container and component diagrams of the real system. | Uses the current repository |
-| `/design-doc` | Writes a low-level design: classes, contracts, patterns, SOLID checks and diagrams. | Asks for the feature |
-| `/java-plan` | Breaks an epic into stories, tasks, acceptance criteria, estimates, milestones and risks. | Asks for the goal |
-| `/uml` | Picks and draws the right UML diagram; add `class`, `sequence`, `usecase`, `component` or `state` to choose. | Suggests candidates and asks |
-| `/sequence-diagram` | Traces a real call path and draws it. | Lists entry points and asks |
-| `/class-diagram` | Draws the types and relationships of a package or set of classes. | Lists packages and asks |
-| `/usecase-diagram` | Draws the actors and goals of a system or feature. | Uses the current repository |
-| `/gradle-init` | Sets up, hardens or fixes a Gradle build: toolchain, versions, test stack and gates. | Works on the build in the current folder |
-| `/refactor` | Plans a test-backed refactoring; add `apply` to carry it out step by step. | Asks what to refactor |
-| `/java-security-review` | OWASP review: injection, secrets, XML, SSRF, TLS, crypto and dependencies. | Reviews the pending changes, or else the module |
-| `/java-debug` | Reproduces a defect, finds the root cause, fixes it and adds a regression test. | Asks for the symptom |
-| `/generate-commit` | Writes a commit message for the staged changes in the repo's commit style; add `commit` to also commit. | Uses the staged changes, or drafts one for all changes |
-| `/generate-pr` | Writes a PR title and description for the current branch against a target branch; add `create` to open it as a draft with the GitHub CLI. | Targets `main` |
-
-Three kit commands have new names, because Claude Code has built-in commands called `/plan`, `/debug` and `/security-review`, and a custom command with the same name would replace the built-in. Here they are `/java-plan`, `/java-debug` and `/java-security-review`.
-
-## Installing
-
-**Claude Code, as a plugin.** This repository is also a plugin marketplace, so Claude Code can install the kit straight from GitHub. In a Claude Code session:
-
-```
-/plugin marketplace add tanishqgandhi-rgb/Claude_java_skills
-/plugin install java-dev-kit@java-dev-kit
-```
-
-Commands from a plugin carry the plugin's name: `/java-dev-kit:java-review`, `/java-dev-kit:java-test`, and so on. To pick up a newer version later, run `/plugin marketplace update java-dev-kit`.
-
-**Claude Code, as plain commands.** If you would rather type `/java-review` without the prefix, copy the command files into a commands folder instead:
+Copy the `.claude` folder into the root of the repository you want to use it in, then commit it so the whole team gets it.
 
 ```bash
-git clone https://github.com/tanishqgandhi-rgb/Claude_java_skills.git
-
-# for you, in every repository:
-mkdir -p ~/.claude/commands
-cp Claude_java_skills/commands/*.md ~/.claude/commands/
-
-# or for everyone working in one repository (run from that repository, then commit .claude/commands):
-mkdir -p .claude/commands
-cp /path/to/Claude_java_skills/commands/*.md .claude/commands/
+git clone https://github.com/cloudsufi/Claude_java_skills.git
+cp -r Claude_java_skills/.claude /path/to/your-repo/
 ```
 
-Then type `/java-review`, `/java-test` and so on. If Claude Code was already running, start a new session to pick the commands up.
+- If the target repository already has a `.claude` folder, copy the sub-folders into it instead of replacing it: `skills/`, `commands/`, `agents/`, `templates/` and `references/`.
+- Start a new Claude Code session afterwards so the skill, commands and agents are loaded.
+- To update later, copy the folder again. The toolkit keeps no state in `.claude`.
 
-**Claude desktop app (Cowork).** Build `java-dev-kit.plugin` from a clone of this repository (see [Updating the kit](#updating-the-kit)), open it in Cowork, for example by attaching it to a chat, and accept the plugin preview. An organization admin can also publish it to the team's plugin list. Commands carry the plugin's name here too: `/java-dev-kit:java-review`. This version replaces the earlier skills-based java-dev-kit plugin, which had the same name.
+## What is in the folder
 
-## How the commands behave
-
-- **They read the repository first:** the build files, `CLAUDE.md`, `README`, `CONTRIBUTING` and the existing rulesets. The repository's own rules win over the command's defaults.
-- **They use only what is declared.** A command doesn't use a library, plugin or Gradle task that isn't in the build. For example, `/java-test` writes plain JUnit assertions if AssertJ isn't on the classpath, and no command runs `checkstyleMain` in a repository without Checkstyle. Maven repositories get the Maven equivalents.
-- **They don't add tooling unasked.** New plugins, gates and dependencies are suggestions until you agree.
-- **They stop instead of guessing.** If the target doesn't exist, the diff is empty or the input is too vague, the command says so and asks.
-- **They label unverified work.** If the build can't run (no JDK, no network, a blocked repository), the command says so and gives the exact command to check it.
-- **They leave generated files alone,** and change the source or the generator instead.
-- **Permissions.** Each command's `allowed-tools` line pre-approves the tools it needs: reading files, read-only `git`, the Gradle wrapper, and editing files for the commands that write them. Anything else still asks for permission.
-- **Model invocation is off.** Each file sets `disable-model-invocation: true`, so the commands run only when typed. Delete that line from a file if you want Claude to be able to start that command by itself.
-
-## What was tested
-
-In October 2026, on Claude Code 2.1.299:
-
-- **Loading:** all 21 commands load from `~/.claude/commands`, from a repository's `.claude/commands`, and as a plugin. Arguments are passed through, and a missing argument leaves the target blank, which every command handles. With `disable-model-invocation`, none of them shows up in Claude's automatic skill list.
-- **Git commands:** every `git` and `gh` command that `/generate-commit` and `/generate-pr` rely on was run in a test repository with a remote, including committing a message through `git commit -F-`.
-- **Gradle, on Gradle 8.14 and Java 21:** the new-build files, toolchain, version catalog, test task, PMD and Checkstyle wiring, the JaCoCo gate (run against a real coverage report, failing below the floor as intended), both integration-test splits (by tag and by class name), the Javadoc site, the overview page, and making Javadoc warnings fail the build.
-- **Coverage script:** the JaCoCo summary script ran against a real JaCoCo XML report.
-- **Test templates:** compiled and passing under JUnit 5, AssertJ and Mockito. A deliberately planted bug made the right tests fail.
-- **Diagrams:** every Mermaid template parses (Mermaid 11), and every PlantUML template passes `plantuml -checkonly` and renders.
-- **Security snippets:** the hardened XML parsers block an XXE payload that the JDK's default parser falls for, with and without Xerces on the classpath; AES-GCM sealing round-trips and detects tampering; the secret scan finds credentials in tracked and untracked files.
-- **Independent review:** a separate reviewer read the first 19 commands against these rules, and its findings were fixed and re-tested.
-- **OpenAPI template:** validates with `swagger-cli` and Redocly.
-- **Starter PMD ruleset:** every rule and exclusion matches a ruleset working on PMD 7.26.
-
-Not run, because the plugin site and Maven Central were unreachable from the test machine: Spotless, SpotBugs, Error Prone and PIT. Their snippets are kept minimal, the Spotless one is copied from working connector builds, and the commands flag them as needing a check on first use.
-
-## Updating the kit
-
-1. Edit the command's file under `commands/`.
-2. Bump `version` in `.claude-plugin/plugin.json`.
-3. Commit and push, so `/plugin marketplace update java-dev-kit` picks the change up.
-4. For Cowork, rebuild the plugin file from inside this folder. It is a zip archive of the folder, without the git data:
-
-```bash
-zip -r ../java-dev-kit.plugin . -x '.git/*' '*.DS_Store' '*desktop.ini'
+```text
+.claude/
+  skills/java-coding/SKILL.md          the coding skill
+  commands/commit-msg.md               /commit-msg
+  commands/code-review.md              /code-review
+  agents/java-correctness-reviewer.md  bugs, null safety, concurrency, errors
+  agents/java-docs-reviewer.md         Javadoc and API docs
+  agents/java-design-reviewer.md       SOLID, smells, patterns, refactoring options
+  agents/java-jvm-reviewer.md          object churn and memory
+  agents/java-reliability-reviewer.md  timeouts, retries, backpressure, shutdown
+  agents/java-security-reviewer.md     OWASP-aligned security
+  agents/java-test-reviewer.md         coverage and test quality
+  templates/code-review-report.html    the HTML report page
+  references/secure-java-snippets.md   verified hardened-XML and AES-GCM code
 ```
+
+## The `java-coding` skill
+
+Claude loads this skill on its own before it writes, edits, refactors or fixes a `.java` file; you don't type anything. It covers:
+
+- thinking about security and maintainability before changing anything;
+- small methods, at most three parameters (more go in a parameter object), and no boolean flag parameters;
+- names taken from the use case, and variables named after their type with context (`Invoice overdueInvoice`);
+- null safety and correct use of `Optional`;
+- design patterns where they remove real complexity, and code built so a new implementation can replace an approach;
+- Javadoc on every class and every method at every access level, with examples;
+- the formatter, PMD and coverage gates, and never loosening a gate to get a green build.
+
+The repository's own rules always win over the skill's defaults.
+
+## `/commit-msg`
+
+Writes a commit message for the staged changes in the style the repository already uses.
+
+| Sub-command | What it does |
+| --- | --- |
+| *(none)* | A message for the staged changes |
+| `all` | A draft for every change in the working tree |
+| `split` | Groups mixed work into separate commits, with a message for each |
+| `short` | A subject and at most three body lines |
+| `last` | A better message for the most recent commit (shown only) |
+| `commit` | Makes the commit after showing the message |
+
+Examples: `/commit-msg`, `/commit-msg ABC-123 commit`, `/commit-msg split`.
+
+The message has a subject, the reason for the change, and `Changes`, `Impact`, `Security`, `Scalability` and `Tests` sections. A section with nothing to say is left out.
+
+## `/code-review`
+
+Reviews a file, package, module, the uncommitted diff, a branch or a pull request.
+
+```text
+/code-review                         the uncommitted changes, or else the branch
+/code-review src/main/java/com/acme  a package
+/code-review 42 security             pull request 42, security only
+/code-review jvm design format       two focus areas, then run the formatter
+```
+
+**What every review does**
+
+1. Runs Spotless, PMD and JaCoCo (and `javadoc` where the build has it). These are never skipped.
+2. Starts the reviewers in parallel. A full review runs all seven; a focus word runs only the matching ones.
+3. Re-checks the findings against the code, merges duplicates, and gives each a priority (P1 Blocker to P4 Nit) and a confidence.
+4. Leaves out findings that are on the whitelist.
+5. Writes the HTML report and a short summary in the chat.
+
+| Word in the input | Effect |
+| --- | --- |
+| `gates`, `docs`, `nulls`, `design`, `jvm`, `reliability`, `tests`, `security` | Review only that area (several may be combined) |
+| `format` | Run `spotlessApply` after the report is written |
+| `no-report` | Skip the HTML file |
+
+The command never edits code by hand. It writes the report and the whitelist file, and runs the formatter only when asked.
+
+### The report
+
+Each review writes `review/<project>_<timestamp>.html` at the top of the project, next to `src`. Open it in any browser.
+
+- **Summary page:** overall score and grade, verdict, findings per priority, test coverage against the enforced minimums, least-covered classes, score per area, gate results, and every change in priority order.
+- **Interactive charts on the summary:** findings by area and by class as stacked bars split by priority, and a class-by-area heat map. Hovering a bar or cell shows its count; clicking it lists exactly those findings.
+- **Filters that apply everywhere:** search, priority, class, confidence and "hide resolved". The tab counts and the charts update to show what matches.
+- **An "All findings" tab, and one tab per area:** Bugs, Null safety, Security, Reliability, Quality gates, Tests and coverage, Documentation, Design and code smells, JVM load, Improvements.
+- **Each finding:** the class, file and line, why it matters, the code of concern with the problem lines highlighted, the suggested change, and the test that would prove the fix.
+- **Working through it:** a light and dark theme button, and a "Resolved" tick box per finding (remembered in that browser) with a progress bar on the summary.
+
+Reports are never overwritten or deleted by the command; delete them when you are done with them.
+
+### Tracking tags
+
+Every finding has a tag that is unique across all reports, in the form `<PROJECT>-<epoch milliseconds>`, for example `ORDER-SERVICE-1773483302345`. Quote it in a Jira ticket, a commit message or a pull request. Each finding in the report has a "Copy tag" button and a box to note the Jira ticket raised for it, and opening the report with `#<tag>` on the end of its address jumps to that finding.
+
+### The whitelist
+
+When the team decides not to fix a finding, it can be accepted. Accepted findings are kept in `review/whitelist.json` and are not raised again until the entry is removed.
+
+| Sub-command | What it does |
+| --- | --- |
+| `/code-review whitelist <tag> <ticket> <reason>` | Accepts the finding with that tag |
+| `/code-review unwhitelist <tag or ticket>` | Removes the entry; the finding is reported again |
+| `/code-review whitelist list` | Shows all entries |
+
+A reason is required, and a blocker or security finding needs explicit confirmation. The whitelist changes what the review reports, not what the build enforces.
+
+Add this line to the project's `.gitignore` so the reports stay local while the team shares one whitelist:
+
+```text
+review/*.html
+```
+
+## Things to know
+
+- **`/code-review` shares its name with a command built into Claude Code.** A project command with the same name is expected to take its place in that repository. If you want to keep the built-in one, rename `commands/code-review.md` to `java-code-review.md`.
+- **The gates need the build.** Spotless, PMD and JaCoCo are run through Gradle (`./gradlew`) or Maven (`./mvnw`). A gate the build doesn't have is reported as a finding, not silently skipped.
+- **A full review of a module starts seven agents,** which uses noticeably more tokens than a single pass. For three files or fewer the command reviews inline.
+- **The reviewers read the working tree.** For a branch or pull request that isn't checked out, the command does the review itself rather than starting the agents.
+- **JVM findings are read from the code, not measured.** The report says so, and names the measurement (JFR, GC log, `jcmd`) that would confirm them.
+
+## Working on this repository
+
+See [`CLAUDE.md`](CLAUDE.md) for the conventions the files follow and how to test a change.
