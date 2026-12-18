@@ -161,7 +161,7 @@ ol.order { margin: 0; padding-left: 22px; } ol.order li { margin: 4px 0; }
     { key: "jvm", label: "JVM load", short: "JVM", weight: 10 },
     { key: "improve", label: "Improvements", short: "Improve", weight: 0 }
   ];
-  var PRIORITY = { 1: "P1 Blocker", 2: "P2 Major", 3: "P3 Minor", 4: "P4 Nit" };
+  var PRIORITY = { 1: "P1 Blocker", 2: "P2 Major", 3: "P3 Minor", 4: "P4 Optional" };
   var PENALTY = { 1: 25, 2: 10, 3: 3, 4: 1 };
   var PRIORITIES = [1, 2, 3, 4];
   var findings = (data.findings || []).slice().sort(function (a, b) { return a.priority - b.priority; });

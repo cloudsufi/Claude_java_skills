@@ -198,7 +198,7 @@ Give every finding one priority and one area. The area decides which tab of the 
 | 1, Blocker | A bug, data loss, a security hole or a broken build. Fix before merging. |
 | 2, Major | A failing or missing gate, a null-safety hole, a SOLID break that will cost soon, or JVM load on a hot path. |
 | 3, Minor | A smell, missing documentation, an improvement worth making. |
-| 4, Nit | Taste. |
+| 4, Optional | A matter of preference. Safe to leave as it is. |
 
 | Area key | Tab | Comes from |
 | --- | --- | --- |
@@ -280,7 +280,7 @@ The summary page of the report shows the overall score and grade, the verdict, t
 
 Keep it short; the detail is in the report.
 
-- The verdict: **Approve**, **Approve with nits** or **Request changes**.
+- The verdict: **Approve**, **Approve with optional changes** or **Request changes**.
 - The report's path, and that it opens in any browser.
 - The number of findings per priority, and the coverage numbers.
 - The first five changes to make, in priority order, each with its tracking tag and `file:line`.

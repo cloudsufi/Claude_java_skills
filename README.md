@@ -86,7 +86,7 @@ Reviews a file, package, module, the uncommitted diff, a branch or a pull reques
 
 1. Runs Spotless, PMD and JaCoCo (and `javadoc` where the build has it). These are never skipped.
 2. Starts the reviewers in parallel. A full review runs all seven; a focus word runs only the matching ones.
-3. Re-checks the findings against the code, merges duplicates, and gives each a priority (P1 Blocker to P4 Nit) and a confidence.
+3. Re-checks the findings against the code, merges duplicates, and gives each a priority (P1 Blocker, P2 Major, P3 Minor, P4 Optional) and a confidence.
 4. Leaves out findings that are on the whitelist.
 5. Writes the HTML report and a short summary in the chat.
 

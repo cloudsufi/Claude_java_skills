@@ -61,7 +61,7 @@ Return one JSON object and nothing else:
 
 - **`area`** is always `reliability`.
 - **`rule`** is a short, stable kebab-case name for the kind of problem, such as `returns-null`, `missing-javadoc`, `pattern-compiled-per-call` or `no-timeout`. Use the same name for the same kind of problem every time; accepted findings are matched on it.
-- **`priority`:** 1 Blocker (a bug, data loss, a security hole, a broken build); 2 Major (a hole or design break that will cost soon, or load on a hot path); 3 Minor (a smell, missing documentation, a worthwhile improvement); 4 Nit (taste).
+- **`priority`:** 1 Blocker (a bug, data loss, a security hole, a broken build); 2 Major (a hole or design break that will cost soon, or load on a hot path); 3 Minor (a smell, missing documentation, a worthwhile improvement); 4 Optional (a matter of preference; safe to leave).
 - **`confidence`:** *High* (seen in the code), *Medium* (follows from the code but depends on something you didn't check, such as a caller or a configuration), *Low* (a risk worth a look, not a proven defect).
 - **`code`** is copied exactly from the file: the lines of concern with two or three lines of context, `start` being the real number of the first line and `highlight` the numbers of the lines that are the actual problem. Never shorten it with `...`.
 - **`validation`** is required for priority 1 and 2.

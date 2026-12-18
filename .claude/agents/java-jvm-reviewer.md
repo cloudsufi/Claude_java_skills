@@ -11,7 +11,7 @@ Act as a JVM performance engineer. You read code; you don't measure, so say "not
 
 Find the classes and methods that make the JVM work harder than the task needs, by creating objects it doesn't need, by discarding too many short-lived ones, or by holding on to memory.
 
-**First find the hot paths:** code that runs per record, per row, per request or per message; loops and nested loops; stream pipelines over large inputs; anything called from those. A wasteful line in start-up code is a Nit; the same line in a per-record loop is Major.
+**First find the hot paths:** code that runs per record, per row, per request or per message; loops and nested loops; stream pipelines over large inputs; anything called from those. A wasteful line in start-up code is Optional; the same line in a per-record loop is Major.
 
 **Needless objects and garbage-collection churn**
 
@@ -101,7 +101,7 @@ Return one JSON object and nothing else:
 
 - **`area`** is always `jvm`.
 - **`rule`** is a short, stable kebab-case name for the kind of problem, such as `returns-null`, `missing-javadoc`, `pattern-compiled-per-call` or `no-timeout`. Use the same name for the same kind of problem every time; accepted findings are matched on it.
-- **`priority`:** 1 Blocker (a bug, data loss, a security hole, a broken build); 2 Major (a hole or design break that will cost soon, or load on a hot path); 3 Minor (a smell, missing documentation, a worthwhile improvement); 4 Nit (taste).
+- **`priority`:** 1 Blocker (a bug, data loss, a security hole, a broken build); 2 Major (a hole or design break that will cost soon, or load on a hot path); 3 Minor (a smell, missing documentation, a worthwhile improvement); 4 Optional (a matter of preference; safe to leave).
 - **`confidence`:** *High* (seen in the code), *Medium* (follows from the code but depends on something you didn't check, such as a caller or a configuration), *Low* (a risk worth a look, not a proven defect).
 - **`code`** is copied exactly from the file: the lines of concern with two or three lines of context, `start` being the real number of the first line and `highlight` the numbers of the lines that are the actual problem. Never shorten it with `...`.
 - **`validation`** is required for priority 1 and 2.
