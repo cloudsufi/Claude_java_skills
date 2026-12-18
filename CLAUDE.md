@@ -9,8 +9,12 @@ This repository holds a `.claude` folder that is copied into Java projects: one 
 | `.claude/skills/java-coding/SKILL.md` | Clean-code rules for writing Java | By Claude on its own, from the `description` |
 | `.claude/commands/commit-msg.md` | `/commit-msg` | Only when typed |
 | `.claude/commands/code-review.md` | `/code-review`: orchestration, gates, validation, whitelist, output | Only when typed |
+| `.claude/commands/java-design.md` | `/java-design`: use case to design document | Only when typed |
 | `.claude/agents/java-*-reviewer.md` | The seven review checklists | Started by `/code-review` |
 | `.claude/templates/code-review-report.html` | The self-contained report page | Copied by `/code-review` |
+| `.claude/templates/design-report.html` | The design document page | Copied by `/java-design` |
+| `.claude/templates/assets/mermaid.min.js` | Mermaid 11.17.2, MIT licence; third-party, never edited | Copied to `design/assets/` by `/java-design` |
+| `.claude/references/design-diagrams.md` | Diagram templates, each one rendered and checked | Read by `/java-design` |
 | `.claude/references/secure-java-snippets.md` | Verified hardened-XML and AES-GCM code | Read by the security reviewer |
 
 ## Rules for every file
@@ -73,6 +77,14 @@ Other points that are easy to break:
 - **Charts are plain HTML, not a library:** stacked bars are flex rows of buttons, and the heat map is a real table. Every mark is a button with a tooltip and an `aria-label`, each chart has a "Show as a table" view, and a click calls `drill` to filter the findings.
 - **One filter state, one `refresh`.** All views (cards, tab counts, chart dimming, progress) are brought in line by `refresh()`; a new control changes `filt` and calls it.
 - **`rule` names must be stable.** The whitelist matches future findings on area, rule, file, class and method, so renaming a rule silently un-whitelists it.
+
+## The design document
+
+- **Same fill-in mechanism as the review report:** one `{"placeholder": true}` line in `design-report.html` is replaced with JSON. The page renders `sections`, each a list of typed `blocks` (`text`, `list`, `table`, `code`, `callout`, `diagram`, `items`). A new block type needs a branch in `blockNode` and a line in the command's data description.
+- **Aspect keys and tab order** are defined once, in step 4 of the command. The template shows whatever sections it is given, in order.
+- **Diagrams are Mermaid source in the data,** drawn in the browser with `securityLevel: "strict"`. The SVG Mermaid returns is the only use of `innerHTML` in either template. The page loads `assets/mermaid.min.js` first, then a CDN, and falls back to showing the source.
+- **Every template in `design-diagrams.md` has been rendered.** After changing one, or upgrading `mermaid.min.js`, render them all again (build a document whose diagrams are the templates) and look at each. The C4 levels are flowcharts on purpose: Mermaid's own C4 syntax overlapped labels in testing.
+- **Both templates share the theme setting** (`code-review:theme` in local storage), so a reader's choice carries across reports.
 
 ## Testing a change
 

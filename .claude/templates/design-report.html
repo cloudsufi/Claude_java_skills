@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design</title>
+<style>
+:root {
+  --bg: #f5f6f8; --panel: #ffffff; --ink: #1c2330; --muted: #5d6878; --line: #dde1e7;
+  --accent: #2456c5; --code-bg: #f3f4f7; --track: #e4e7ec; --warn-bg: #fff6dd; --warn-edge: #d99a00; --info-bg: #eaf2fe; --info-edge: #257de0;
+  --p1: #b3261e; --p2: #8a5a00; --p3: #1f62b8; --ok: #1b7a3d;
+}
+[data-theme="dark"] {
+  --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #9aa5b5; --line: #2e3542;
+  --accent: #8ab0ff; --code-bg: #141820; --track: #2e3542; --warn-bg: #3a300f; --warn-edge: #e0b030; --info-bg: #17263f; --info-edge: #519ced;
+  --p1: #ff8a80; --p2: #f0b84a; --p3: #8ab8ff; --ok: #6fd48f;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 system-ui, "Segoe UI", Roboto, Arial, sans-serif; }
+header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 16px 24px; display: flex; gap: 16px; align-items: flex-start; }
+header h1 { margin: 0; font-size: 20px; }
+header .meta { color: var(--muted); font-size: 13px; margin-top: 4px; overflow-wrap: anywhere; }
+header .grow { flex: 1; min-width: 0; }
+button, select, input[type="search"], input[type="text"] { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; }
+button { cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sticky { position: sticky; top: 0; z-index: 3; background: var(--panel); border-bottom: 1px solid var(--line); }
+nav { padding: 0 16px; display: flex; flex-wrap: wrap; gap: 2px; }
+nav button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 10px 12px; color: var(--muted); background: none; }
+nav button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+nav .count { margin-left: 6px; font-size: 12px; padding: 1px 7px; border-radius: 10px; background: var(--track); color: var(--ink); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 24px; border-top: 1px solid var(--line); font-size: 14px; }
+.filters input[type="search"] { flex: 1; min-width: 200px; max-width: 420px; padding: 4px 10px; }
+.filters .result { color: var(--muted); margin-left: auto; }
+main { max-width: 1240px; margin: 0 auto; padding: 20px 24px 60px; }
+[hidden] { display: none !important; }
+h2 { font-size: 18px; margin: 4px 0 6px; }
+h3 { font-size: 15px; margin: 22px 0 8px; }
+.intro { color: var(--muted); margin: 0 0 14px; max-width: 80ch; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.card, .box, .item, .diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+.card .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.card .big { font-size: 28px; font-weight: 700; line-height: 1.2; }
+.card .sub { color: var(--muted); font-size: 13px; }
+button.card { text-align: left; display: block; width: 100%; }
+.block { margin: 14px 0; }
+.block p { margin: 0 0 8px; max-width: 90ch; white-space: pre-wrap; }
+.block ul { margin: 0; padding-left: 22px; } .block li { margin: 3px 0; }
+.tablewrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+.callout { border-left: 4px solid var(--info-edge); background: var(--info-bg); border-radius: 6px; padding: 10px 14px; }
+.callout.warn { border-left-color: var(--warn-edge); background: var(--warn-bg); }
+pre { margin: 6px 0 0; background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; overflow-x: auto; font: 13px/1.5 ui-monospace, Consolas, "Courier New", monospace; padding: 10px 12px; white-space: pre; }
+.diagram .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.diagram .bar .name { font-weight: 600; flex: 1; min-width: 180px; }
+.diagram .bar button { padding: 2px 10px; font-size: 13px; }
+.diagram .caption { color: var(--muted); font-size: 13px; margin: 0 0 8px; max-width: 90ch; }
+.canvas { overflow: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); padding: 12px; text-align: center; max-height: 78vh; }
+.canvas svg { max-width: none; height: auto; }
+.canvas.fit svg { max-width: 100%; }
+.canvas .wait { color: var(--muted); padding: 30px 0; }
+.diagram.full { position: fixed; inset: 0; z-index: 20; border-radius: 0; overflow: auto; }
+.diagram.full .canvas { max-height: none; }
+details.src { margin-top: 8px; } details.src summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+.item { margin: 10px 0; border-left: 4px solid var(--accent); }
+.item.done { opacity: .55; }
+.item .tagrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
+.item .tagrow button { padding: 1px 8px; font-size: 12px; }
+.item .tagrow input[type="text"] { font-size: 13px; padding: 2px 8px; width: 150px; }
+.item .head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.item .title { font-weight: 600; flex: 1; min-width: 200px; }
+.item dl { display: grid; grid-template-columns: minmax(110px, 180px) 1fr; gap: 4px 14px; margin: 8px 0 0; }
+.item dt { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; padding-top: 3px; }
+.item dd { margin: 0; white-space: pre-wrap; }
+.tag { font: 600 13px ui-monospace, Consolas, monospace; padding: 1px 8px; border-radius: 4px; background: var(--track); white-space: nowrap; }
+.badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 10px; border: 1px solid currentColor; white-space: nowrap; color: var(--muted); }
+.badge.high { color: var(--p1); } .badge.medium { color: var(--p2); } .badge.low { color: var(--p3); } .badge.good { color: var(--ok); }
+.toc { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; }
+.toc button { text-align: left; padding: 10px 14px; }
+.toc button b { display: block; } .toc button span { color: var(--muted); font-size: 13px; }
+mark { background: var(--warn-bg); color: inherit; outline: 1px solid var(--warn-edge); border-radius: 2px; }
+.note { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.empty { color: var(--muted); padding: 20px 0; }
+@media print { .sticky, #themeBtn, .diagram .bar button { display: none; } main > section { display: block !important; page-break-before: always; } body { background: #fff; } .canvas { max-height: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="grow"><h1 id="title">Design</h1><div class="meta" id="meta"></div></div>
+  <button id="themeBtn" type="button" aria-label="Switch between light and dark theme">Theme</button>
+</header>
+<div class="sticky">
+  <nav id="tabs" role="tablist" aria-label="Design sections"></nav>
+  <div class="filters" id="filters" role="search"></div>
+</div>
+<main id="main"></main>
+
+<!-- DESIGN DATA: the design command replaces the one line between the script tags with its JSON. -->
+<script id="design-data" type="application/json">
+{"placeholder": true}
+</script>
+
+<script>
+(function () {
+  "use strict";
+  var data = JSON.parse(document.getElementById("design-data").textContent);
+  var sections = data.sections || [];
+  var KINDS = { decision: "Decisions", risk: "Risks", question: "Open questions", task: "Tasks", requirement: "Requirements" };
+  var MERMAID_LOCAL = "assets/mermaid.min.js";
+  var MERMAID_CDN = "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js";
+  var storeKey = "design:" + location.pathname.split("/").pop() + ":";
+  var current = "overview", diagrams = [], items = [], counts = {}, mermaidState = "loading", seq = 0;
+
+  function el(tag, attrs) {
+    var node = document.createElement(tag), i, child;
+    for (var name in attrs || {}) {
+      if (name === "text") { node.textContent = attrs[name]; } else if (name === "on") { node.addEventListener(attrs.on[0], attrs.on[1]); } else { node.setAttribute(name, attrs[name]); }
+    }
+    for (i = 2; i < arguments.length; i++) {
+      child = arguments[i];
+      if (child !== null && child !== undefined) { node.appendChild(typeof child === "string" ? document.createTextNode(child) : child); }
+    }
+    return node;
+  }
+  function load(key) { try { return localStorage.getItem(storeKey + key); } catch (e) { return null; } }
+  function save(key, value) { try { localStorage.setItem(storeKey + key, value); } catch (e) { /* storage unavailable */ } }
+  function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
+  function copyText(button, text, label) {
+    var done = function () { button.textContent = "Copied"; setTimeout(function () { button.textContent = label; }, 1200); };
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, function () { window.prompt("Copy:", text); }); } else { window.prompt("Copy:", text); }
+  }
+  function table(headers, rows) {
+    var body = el("tbody"), headRow = el("tr");
+    (headers || []).forEach(function (h) { headRow.appendChild(el("th", { text: h })); });
+    (rows || []).forEach(function (cells) {
+      var tr = el("tr");
+      cells.forEach(function (cell) { tr.appendChild(el("td", { text: cell === undefined || cell === null ? "" : String(cell) })); });
+      body.appendChild(tr);
+    });
+    return el("div", { "class": "tablewrap" }, el("table", {}, el("thead", {}, headRow), body));
+  }
+
+  /* ---------- diagrams (Mermaid) ---------- */
+  function drawDiagram(d) {
+    if (mermaidState === "missing") {
+      d.canvas.textContent = "";
+      d.canvas.appendChild(el("div", { "class": "wait", text: "The diagram could not be drawn because the Mermaid library did not load (no network, and no " + MERMAID_LOCAL + " next to this file). Its source is below; paste it into any Mermaid viewer." }));
+      d.source.open = true;
+      return;
+    }
+    if (mermaidState !== "ready") { return; }
+    window.mermaid.render("mmd" + (++seq), d.code).then(function (out) {
+      d.canvas.innerHTML = out.svg; /* SVG produced by Mermaid in strict mode */
+      d.ok = true;
+    }, function (err) {
+      d.canvas.textContent = "";
+      d.canvas.appendChild(el("div", { "class": "callout warn", text: "This diagram has a syntax error and could not be drawn: " + (err && err.message ? err.message.split("\n")[0] : err) }));
+      d.source.open = true;
+      Array.prototype.forEach.call(document.querySelectorAll("body > [id^='dmmd']"), function (n) { n.remove(); });
+    });
+  }
+  function drawAll() { diagrams.forEach(drawDiagram); }
+  function initMermaid() {
+    window.mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "default" });
+  }
+  function loadMermaid(urls) {
+    if (!diagrams.length) { return; }
+    if (!urls.length) { mermaidState = "missing"; drawAll(); return; }
+    var s = document.createElement("script");
+    s.src = urls[0];
+    s.onload = function () { if (window.mermaid) { mermaidState = "ready"; initMermaid(); drawAll(); } else { loadMermaid(urls.slice(1)); } };
+    s.onerror = function () { loadMermaid(urls.slice(1)); };
+    document.head.appendChild(s);
+  }
+  function diagramBlock(b, sectionKey) {
+    var canvas = el("div", { "class": "canvas fit" }, el("div", { "class": "wait", text: "Drawing the diagram…" }));
+    var source = el("details", { "class": "src" }, el("summary", { text: "Diagram source (Mermaid)" }), el("pre", { text: b.mermaid || "" }));
+    var node = el("div", { "class": "diagram" });
+    var zoom = 1;
+    function applyZoom() {
+      var graphic = canvas.querySelector("svg");
+      canvas.classList.toggle("fit", zoom === 1);
+      if (graphic) { graphic.style.width = zoom === 1 ? "" : (zoom * 100) + "%"; graphic.style.maxWidth = zoom === 1 ? "" : "none"; }
+    }
+    var copy = el("button", { type: "button", text: "Copy source" });
+    copy.addEventListener("click", function () { copyText(copy, b.mermaid || "", "Copy source"); });
+    var full = el("button", { type: "button", text: "Full screen" });
+    full.addEventListener("click", function () { node.classList.toggle("full"); full.textContent = node.classList.contains("full") ? "Exit full screen" : "Full screen"; });
+    node.appendChild(el("div", { "class": "bar" }, el("span", { "class": "name", text: b.title || "Diagram" }),
+      el("button", { type: "button", text: "−", "aria-label": "Zoom out", on: ["click", function () { zoom = Math.max(0.5, zoom - 0.25); applyZoom(); }] }),
+      el("button", { type: "button", text: "+", "aria-label": "Zoom in", on: ["click", function () { zoom = Math.min(4, zoom + 0.25); applyZoom(); }] }),
+      el("button", { type: "button", text: "Fit", on: ["click", function () { zoom = 1; applyZoom(); }] }), full, copy));
+    if (b.caption) { node.appendChild(el("p", { "class": "caption", text: b.caption })); }
+    node.appendChild(canvas); node.appendChild(source);
+    diagrams.push({ code: b.mermaid || "", canvas: canvas, source: source, title: b.title || "Diagram", section: sectionKey, node: node });
+    return node;
+  }
+
+  /* ---------- tracked items: decisions, risks, questions, tasks, requirements ---------- */
+  function itemCard(it, kind) {
+    var done = load(it.id) === "1";
+    var box = el("input", { type: "checkbox" });
+    box.checked = done;
+    var node = el("article", { "class": "item" + (done ? " done" : ""), id: "item-" + it.id });
+    box.addEventListener("change", function () { save(it.id, box.checked ? "1" : "0"); node.classList.toggle("done", box.checked); refreshProgress(); });
+    var copy = el("button", { type: "button", text: "Copy tag" });
+    copy.addEventListener("click", function () { copyText(copy, it.id, "Copy tag"); });
+    var ticket = el("input", { type: "text", placeholder: "Jira ticket", "aria-label": "Jira ticket for " + it.id });
+    ticket.value = load("jira:" + it.id) || "";
+    ticket.addEventListener("change", function () { save("jira:" + it.id, ticket.value.trim()); });
+    node.appendChild(el("div", { "class": "tagrow" }, el("span", { "class": "tag", text: it.id || "" }), copy, ticket));
+    var head = el("div", { "class": "head" });
+    if (it.priority) { head.appendChild(el("span", { "class": "badge " + String(it.priority).toLowerCase(), text: it.priority })); }
+    if (it.status) { head.appendChild(el("span", { "class": "badge", text: it.status })); }
+    head.appendChild(el("span", { "class": "title", text: it.title || "" }));
+    head.appendChild(el("label", {}, box, kind === "decision" ? " Agreed" : kind === "question" ? " Answered" : " Done"));
+    node.appendChild(head);
+    if (it.detail) { node.appendChild(el("p", { text: it.detail })); }
+    if (it.fields && it.fields.length) {
+      var dl = el("dl");
+      it.fields.forEach(function (f) { dl.appendChild(el("dt", { text: f.label })); dl.appendChild(el("dd", { text: f.value })); });
+      node.appendChild(dl);
+    }
+    items.push({ item: it, kind: kind, node: node });
+    counts[kind] = (counts[kind] || 0) + 1;
+    return node;
+  }
+
+  /* ---------- blocks ---------- */
+  function blockNode(b, sectionKey) {
+    var wrap = el("div", { "class": "block" });
+    if (b.title && b.type !== "diagram") { wrap.appendChild(el("h3", { text: b.title })); }
+    if (b.type === "text") { wrap.appendChild(el("p", { text: b.text || "" })); }
+    else if (b.type === "list") { var ul = el("ul"); (b.items || []).forEach(function (x) { ul.appendChild(el("li", { text: x })); }); wrap.appendChild(ul); }
+    else if (b.type === "table") { wrap.appendChild(table(b.headers, b.rows)); }
+    else if (b.type === "code") { wrap.appendChild(el("pre", { text: b.code || "" })); }
+    else if (b.type === "callout") { wrap.appendChild(el("div", { "class": "callout" + (b.tone === "warn" ? " warn" : ""), text: b.text || "" })); }
+    else if (b.type === "diagram") { wrap.appendChild(diagramBlock(b, sectionKey)); }
+    else if (b.type === "items") { (b.items || []).forEach(function (it) { wrap.appendChild(itemCard(it, b.kind || "task")); }); }
+    return wrap;
+  }
+  function sectionNode(s) {
+    var node = el("section", { id: "panel-" + s.key, role: "tabpanel", hidden: "" }, el("h2", { text: s.title }));
+    if (s.intro) { node.appendChild(el("p", { "class": "intro", text: s.intro })); }
+    (s.blocks || []).forEach(function (b) { node.appendChild(blockNode(b, s.key)); });
+    return node;
+  }
+
+  /* ---------- overview ---------- */
+  function overviewNode() {
+    var node = el("section", { id: "panel-overview", role: "tabpanel" });
+    var cards = el("div", { "class": "cards" });
+    function stat(label, value, sub, target) {
+      var c = target ? el("button", { type: "button", "class": "card", on: ["click", function () { selectTab(target); }] }) : el("div", { "class": "card" });
+      c.appendChild(el("div", { "class": "label", text: label })); c.appendChild(el("div", { "class": "big", text: String(value) })); c.appendChild(el("div", { "class": "sub", text: sub || "" }));
+      cards.appendChild(c);
+    }
+    stat("Status", data.status || "Draft", data.mode || "");
+    stat("Sections", sections.length, "tabs in this document");
+    stat("Diagrams", diagrams.length, "click a section to view");
+    Object.keys(KINDS).forEach(function (k) {
+      if (!counts[k]) { return; }
+      var home = sections.filter(function (s) { return (s.blocks || []).some(function (b) { return b.type === "items" && b.kind === k; }); })[0];
+      stat(KINDS[k], counts[k], "view", home && home.key);
+    });
+    cards.appendChild(el("div", { "class": "card" }, el("div", { "class": "label", text: "Ticked off" }), el("div", { "class": "big", id: "progress" }), el("div", { "class": "sub", text: "in this browser" })));
+    node.appendChild(cards);
+    if (data.summary) { node.appendChild(el("h3", { text: "Summary" })); node.appendChild(el("div", { "class": "box", text: data.summary })); }
+    if (data.useCase) { node.appendChild(el("h3", { text: "The use case, as given" })); node.appendChild(el("div", { "class": "box", style: "white-space:pre-wrap", text: data.useCase })); }
+    node.appendChild(el("h3", { text: "Contents" }));
+    var toc = el("div", { "class": "toc" });
+    sections.forEach(function (s) {
+      var n = diagrams.filter(function (d) { return d.section === s.key; }).length;
+      toc.appendChild(el("button", { type: "button", on: ["click", function () { selectTab(s.key); }] }, el("b", { text: s.title }), el("span", { text: (s.intro || "").slice(0, 110) + (n ? "  ·  " + plural(n, "diagram") : "") })));
+    });
+    node.appendChild(toc);
+    function bullets(title, list) {
+      if (!list || !list.length) { return; }
+      node.appendChild(el("h3", { text: title }));
+      var ul = el("ul");
+      list.forEach(function (x) { ul.appendChild(el("li", { text: x })); });
+      node.appendChild(el("div", { "class": "box" }, ul));
+    }
+    bullets("Goals", data.goals); bullets("Not in scope", data.nonGoals); bullets("Assumptions", data.assumptions);
+    if (data.skipped && data.skipped.length) {
+      node.appendChild(el("h3", { text: "Aspects left out, and why" }));
+      node.appendChild(table(["Aspect", "Reason"], data.skipped.map(function (x) { return [x.aspect, x.reason]; })));
+    }
+    bullets("Limits of this design", data.limitations);
+    return node;
+  }
+
+  /* ---------- search ---------- */
+  var search, resultText;
+  function clearMarks() {
+    Array.prototype.forEach.call(document.querySelectorAll("mark"), function (m) { var p = m.parentNode; p.replaceChild(document.createTextNode(m.textContent), m); p.normalize(); });
+  }
+  function markIn(root, needle) {
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), hits = [], n;
+    while ((n = walker.nextNode())) {
+      if (n.parentNode.closest && n.parentNode.closest(".canvas, script, style, summary")) { continue; }
+      if (n.nodeValue.toLowerCase().indexOf(needle) >= 0) { hits.push(n); }
+    }
+    hits.forEach(function (textNode) {
+      var text = textNode.nodeValue, lower = text.toLowerCase(), frag = document.createDocumentFragment(), at = 0, i;
+      while ((i = lower.indexOf(needle, at)) >= 0) {
+        frag.appendChild(document.createTextNode(text.slice(at, i)));
+        frag.appendChild(el("mark", { text: text.slice(i, i + needle.length) }));
+        at = i + needle.length;
+      }
+      frag.appendChild(document.createTextNode(text.slice(at)));
+      textNode.parentNode.replaceChild(frag, textNode);
+    });
+    return hits.length;
+  }
+  function runSearch() {
+    var needle = search.value.trim().toLowerCase(), total = 0, first = null;
+    clearMarks();
+    Array.prototype.forEach.call(document.querySelectorAll("nav button"), function (b) {
+      var key = b.getAttribute("data-key"), badge = b.querySelector(".count"), panel = document.getElementById("panel-" + key);
+      var n = needle.length >= 2 ? markIn(panel, needle) : 0;
+      if (badge) { badge.remove(); }
+      if (n) { b.appendChild(el("span", { "class": "count", text: String(n) })); total += n; if (!first) { first = key; } }
+    });
+    resultText.textContent = needle.length >= 2 ? (total ? plural(total, "place") + " found; counts are on the tabs" : "Nothing found") : "";
+    if (total && !document.querySelector("#panel-" + current + " mark")) { selectTab(first); }
+  }
+
+  /* ---------- shell ---------- */
+  function refreshProgress() {
+    var done = items.filter(function (x) { return load(x.item.id) === "1"; }).length;
+    var p = document.getElementById("progress");
+    if (p) { p.textContent = done + " of " + items.length; }
+  }
+  function selectTab(key) {
+    current = key;
+    Array.prototype.forEach.call(document.querySelectorAll("nav button"), function (b) { b.setAttribute("aria-selected", b.getAttribute("data-key") === key ? "true" : "false"); });
+    Array.prototype.forEach.call(document.querySelectorAll("main > section"), function (s) { s.hidden = s.id !== "panel-" + key; });
+    window.scrollTo(0, 0);
+  }
+  function setTheme(theme, redraw) {
+    document.documentElement.setAttribute("data-theme", theme);
+    document.getElementById("themeBtn").textContent = theme === "dark" ? "Light theme" : "Dark theme";
+    try { localStorage.setItem("code-review:theme", theme); } catch (e) { /* storage unavailable */ }
+    if (redraw && mermaidState === "ready") { initMermaid(); drawAll(); }
+  }
+
+  var storedTheme = null;
+  try { storedTheme = localStorage.getItem("code-review:theme"); } catch (e) { /* storage unavailable */ }
+  setTheme(storedTheme || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"), false);
+  document.getElementById("themeBtn").addEventListener("click", function () {
+    setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark", true);
+  });
+
+  document.title = "Design: " + (data.title || data.project || "");
+  document.getElementById("title").textContent = "Design: " + (data.title || data.project || "");
+  document.getElementById("meta").textContent = [data.project && "Project: " + data.project, data.source && "Source: " + data.source, data.branch && "Branch: " + data.branch, data.generated && "Generated: " + data.generated].filter(Boolean).join("   ·   ");
+
+  var tabs = document.getElementById("tabs"), main = document.getElementById("main");
+  var built = sections.map(sectionNode);
+  function addTab(key, label) {
+    tabs.appendChild(el("button", { type: "button", role: "tab", "data-key": key, "aria-selected": "false", on: ["click", function () { selectTab(key); }] }, label));
+  }
+  addTab("overview", "Overview");
+  main.appendChild(overviewNode());
+  sections.forEach(function (s, i) { addTab(s.key, s.title); main.appendChild(built[i]); });
+
+  search = el("input", { type: "search", placeholder: "Search the whole design", "aria-label": "Search the whole design", on: ["input", runSearch] });
+  resultText = el("span", { "class": "result" });
+  var filterBar = document.getElementById("filters");
+  filterBar.appendChild(search);
+  filterBar.appendChild(el("button", { type: "button", text: "Print or save as PDF", on: ["click", function () { window.print(); }] }));
+  filterBar.appendChild(resultText);
+
+  selectTab("overview");
+  refreshProgress();
+  loadMermaid([MERMAID_LOCAL, MERMAID_CDN]);
+  var wanted = decodeURIComponent((location.hash || "").replace(/^#(item-)?/, ""));
+  var hit = wanted && items.filter(function (x) { return x.item.id === wanted; })[0];
+  if (hit) {
+    var home = hit.node.closest("section");
+    selectTab(home.id.replace("panel-", ""));
+    hit.node.scrollIntoView({ block: "center" });
+  } else if (wanted && document.getElementById("panel-" + wanted)) { selectTab(wanted); }
+})();
+</script>
+</body>
+</html>

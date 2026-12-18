@@ -1,11 +1,12 @@
 # Claude Java toolkit
 
-A `.claude` folder for Java projects: one coding skill, two slash commands and seven review agents for Claude Code. Copy the folder into a Java repository and Claude Code picks it up; nothing has to be installed.
+A `.claude` folder for Java projects: one coding skill, three slash commands and seven review agents for Claude Code. Copy the folder into a Java repository and Claude Code picks it up; nothing has to be installed.
 
 | Piece | Name | What it does |
 | --- | --- | --- |
 | Skill | `java-coding` | Clean-code rules Claude follows whenever it writes or changes Java |
 | Command | `/commit-msg` | Writes a commit message: what changed, where, why, impact, security and scalability |
+| Command | `/java-design` | Turns a use case into a full design (C4, UML, data model, decisions, plan) as an HTML document |
 | Command | `/code-review` | Runs the quality gates, reviews the code with seven parallel reviewers, and writes an HTML report |
 | Agents | `java-*-reviewer` | The seven read-only reviewers that `/code-review` starts |
 
@@ -29,6 +30,7 @@ cp -r Claude_java_skills/.claude /path/to/your-repo/
   skills/java-coding/SKILL.md          the coding skill
   commands/commit-msg.md               /commit-msg
   commands/code-review.md              /code-review
+  commands/java-design.md              /java-design
   agents/java-correctness-reviewer.md  bugs, null safety, concurrency, errors
   agents/java-docs-reviewer.md         Javadoc and API docs
   agents/java-design-reviewer.md       SOLID, smells, patterns, refactoring options
@@ -37,6 +39,9 @@ cp -r Claude_java_skills/.claude /path/to/your-repo/
   agents/java-security-reviewer.md     OWASP-aligned security
   agents/java-test-reviewer.md         coverage and test quality
   templates/code-review-report.html    the HTML report page
+  templates/design-report.html         the HTML design document page
+  templates/assets/mermaid.min.js      Mermaid 11 (MIT licence), draws the design diagrams offline
+  references/design-diagrams.md        tested diagram templates: C4, UML, data model
   references/secure-java-snippets.md   verified hardened-XML and AES-GCM code
 ```
 
@@ -70,6 +75,43 @@ Writes a commit message for the staged changes in the style the repository alrea
 Examples: `/commit-msg`, `/commit-msg ABC-123 commit`, `/commit-msg split`.
 
 The message has a subject, the reason for the change, and `Changes`, `Impact`, `Security`, `Scalability` and `Tests` sections. A section with nothing to say is left out.
+
+## `/java-design`
+
+Turns a use case into a design document. The use case can be a markdown file or a sentence or two typed after the command.
+
+```text
+/java-design docs/use-cases/place-order.md      design from a file
+/java-design "Let a customer cancel a paid order and get a refund"
+/java-design c4 data docs/use-cases/export.md   only the architecture and the data model
+/java-design com.acme.orders as-is              document the design that already exists
+```
+
+It reads the use case, grounds the design in the repository (modules, existing types, conventions), asks up to five questions if something essential is missing, and then writes `design/<project>_<use-case>_<timestamp>.html`, next to `src`. It never edits code.
+
+The document has an overview page and one tab per aspect. An aspect that has nothing real to say for the use case is left out, and the overview lists it with the reason.
+
+| Tab | What it holds |
+| --- | --- |
+| Requirements | Functional requirements with acceptance criteria, non-functional targets, and a trace to components and tests |
+| C4 architecture | Context, container and component diagrams |
+| Use cases | Actors and goals, with a use-case diagram |
+| Class design | Class diagrams, responsibilities, patterns and a SOLID check |
+| Sequences | One sequence diagram per important flow, including a failure path |
+| States, Activity | State and activity diagrams where something has a life cycle or a process |
+| Components and deployment | Modules, dependency direction and where each part runs |
+| Data model | Entity-relationship diagram, keys, indexes and migration |
+| API and contracts | Interfaces, endpoints or events, and configuration keys |
+| Decisions | One record per decision: context, alternatives and consequences |
+| Security, reliability and performance | Threats and controls, failure handling, load and memory |
+| Test strategy | What is tested at which level, and the cases that must exist |
+| Delivery plan | Stories and tasks in build order, with acceptance criteria and sizes |
+| Risks and open questions | Each with a mitigation or an owner |
+
+- **Diagrams** can be zoomed, opened full screen, and their Mermaid source copied. They are drawn by the Mermaid library, which the command copies to `design/assets/`, so documents work offline as long as that folder stays beside them.
+- **Tracking tags:** every requirement, decision, risk, open question and task has a `<PROJECT>-<epoch milliseconds>` tag with a "Copy tag" button and a Jira box, the same as review findings.
+- **Search** covers the whole document and shows on each tab how many matches it has. The theme button and "Print or save as PDF" are in the header and filter bar.
+- **Commit the `design/` folder** with the code; unlike review reports, design documents are worth keeping.
 
 ## `/code-review`
 
