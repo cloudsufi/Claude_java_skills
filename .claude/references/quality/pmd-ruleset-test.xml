@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="Java PMD ruleset (test sources)"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+
+  <description>
+    Test-source ruleset: the PROJECT POLICY rules, and nothing else.
+
+    WHY THIS FILE EXISTS: test sources used to be exempt from PMD entirely
+    (pmdTest disabled), and ~100 non-final method parameters accumulated there
+    unnoticed until a 2026-07-27 review. Running the FULL main ruleset over
+    tests instead reports 400+ violations that are all deliberate test style
+    (behaviour-named methods with underscores, multi-assert behaviour tests,
+    close-and-reopen resource tests) — which is what got the task switched off
+    in the first place.
+
+    So this ruleset enables exactly the two non-negotiable parameter rules. It
+    is intentionally NOT a copy of the main ruleset: broader test-style opinions
+    stay out, so the gate never needs weakening again. Everything else about
+    test quality is governed by code review.
+
+    Canonical copy: .claude/references/quality/pmd-ruleset-test.xml in the
+    Claude Java toolkit; config/pmd/pmd-ruleset-test.xml in each repository
+    must be identical to it.
+
+    Note MethodArgumentCouldBeFinal still cannot see parameters that are UNUSED
+    in a method body — that blind spot needs a grep/AST sweep or a reviewer.
+  </description>
+
+  <!-- Every method parameter must be declared final. -->
+  <rule ref="category/java/codestyle.xml/MethodArgumentCouldBeFinal"/>
+
+  <!-- A parameter must never be reassigned; copy into a final local instead. -->
+  <rule ref="category/java/bestpractices.xml/AvoidReassigningParameters"/>
+
+</ruleset>

@@ -274,6 +274,8 @@ Documentation is part of the change, not a follow-up.
 
 ## 6. Quality gates
 
+**Never change the build environment.** The Gradle wrapper (8.10.2) and the Java toolchain (17, for compiling and running) are pinned in every repository by the shared `config/quality-gates.gradle`, which stops the build if either changes. Do not run `gradle wrapper`, edit `gradle-wrapper.properties`, or change `languageVersion`, `options.release` or a launcher to make something work; if a version really must change, say so and stop.
+
 Spotless, PMD and JaCoCo apply to all code you write or change, with no exceptions. If one is
 not wired into the build, say so and propose adding it; do not skip it silently. Never make a
 gate green by suppressing, excluding, lowering a threshold or editing a ruleset.

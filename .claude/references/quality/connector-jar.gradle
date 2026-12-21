@@ -1,0 +1,230 @@
+/*
+ * The deployable connector jar, built the same way in every adapter.
+ *
+ * Canonical copy: .claude/references/quality/connector-jar.gradle in the Claude Java toolkit. An
+ * adapter keeps a byte-identical copy at config/connector-jar.gradle, and verifyQualityConfig fails
+ * `check` when the two differ. Change it in the toolkit, then copy it to every adapter.
+ *
+ * Usage, in the build file of the module GoldenGate loads (after the java plugin is applied):
+ *
+ *     ext.connectorJar = [archiveBaseName: 'ogg-servicenow-connector', upiModule: 'upi-servicenow']
+ *     apply from: rootProject.file('config/connector-jar.gradle')
+ *
+ *   ./gradlew connectorJar  ->  build/libs/<archiveBaseName>-<version>.jar
+ *   install: <GoldenGate home>/ggjava/connectors/<folder>/
+ *
+ * What goes IN, and nothing else:
+ *   - compiled classes of this module, of the adapter's other modules, of ucp-core and of the
+ *     upi-* modules (everything in the com.cloudsufi groups);
+ *   - compiled classes of third-party runtime libraries the GoldenGate host does NOT already
+ *     provide (for Salesforce: gRPC, Protobuf and Avro), each with its licence and notice files
+ *     under META-INF/licenses/<library>/, as their licences require;
+ *   - the META-INF/services registrations of everything included, MERGED: several jars register
+ *     under the same file name, and keeping one copy would silently drop a provider.
+ *
+ * What stays OUT:
+ *   - the Connect SDK, Jackson core (jackson-core, jackson-databind, jackson-annotations), SLF4J
+ *     and fastdoubleparser: GoldenGate loads them from ggjava/connectsdk/, and a second copy inside
+ *     the connector competes with its own. Other Jackson modules (for example
+ *     jackson-dataformat-csv) are NOT provided, so they are bundled;
+ *   - annotation-only libraries (jsr305, j2objc, Android annotations, animal-sniffer, jspecify,
+ *     error_prone, checker-qual) and Guava's empty listenablefuture: nothing needs them at run time;
+ *   - tests, test fixtures and test results, documentation, Markdown, HTML, text, sources, Javadoc,
+ *     .proto files, sample configuration such as connector.properties, Maven metadata, signature
+ *     files, module-info, multi-release variants and every other non-class resource.
+ *
+ * verifyConnectorJar (part of `check`) proves the rule on the built jar: it fails on any entry that
+ * is not a class, a service registration or a licence file, on any class GoldenGate provides, on
+ * any test class, and when a com.cloudsufi class needs a class that is neither in the jar nor
+ * provided by GoldenGate (jdeps --missing-deps), so the jar runs on a plain Java 17 runtime plus
+ * GoldenGate's own libraries.
+ */
+
+def connectorSettings = project.ext.connectorJar
+def connectorJavaVersion = 17
+
+// GoldenGate provides these at run time; never bundle them.
+def isProvidedModule = { String group, String name ->
+    group == 'com.fasterxml.jackson.core' || group == 'org.slf4j' || name == 'fastdoubleparser'
+}
+// Compile-time annotations and empty placeholders: never loaded at run time, so never bundled.
+def isAnnotationOnlyModule = { String group, String name ->
+    "${group}:${name}" in ['com.google.code.findbugs:jsr305', 'com.google.j2objc:j2objc-annotations',
+                           'com.google.android:annotations', 'org.codehaus.mojo:animal-sniffer-annotations',
+                           'org.jspecify:jspecify', 'com.google.errorprone:error_prone_annotations',
+                           'org.checkerframework:checker-qual', 'com.google.guava:listenablefuture']
+}
+def isProvidedFile = { File file -> file.name.startsWith('connect-sdk-') }
+def providedPackages = ['com/oracle/goldengate/', 'com/fasterxml/jackson/core/', 'com/fasterxml/jackson/databind/',
+                        'com/fasterxml/jackson/annotation/', 'org/slf4j/', 'ch/randelshofer/fastdoubleparser/']
+
+// The runtime classpath split three ways: provided by GoldenGate, our own (com.cloudsufi), third-party.
+def classifyRuntime = { ->
+    def runtime = configurations.runtimeClasspath
+    def artifacts = runtime.resolvedConfiguration.resolvedArtifacts
+    def provided = artifacts.findAll { isProvidedModule(it.moduleVersion.id.group, it.moduleVersion.id.name) }*.file as Set
+    def own = artifacts.findAll { it.moduleVersion.id.group.startsWith('com.cloudsufi') }*.file as Set
+    def annotationOnly = artifacts.findAll { isAnnotationOnlyModule(it.moduleVersion.id.group, it.moduleVersion.id.name) }*.file as Set
+    def result = [provided: [], own: [], thirdParty: [], annotationOnly: []]
+    runtime.files.each { file ->
+        if (file in provided || isProvidedFile(file)) {
+            result.provided << file
+        } else if (file in annotationOnly) {
+            result.annotationOnly << file
+        } else if (file in own) {
+            result.own << file
+        } else {
+            result.thirdParty << file
+        }
+    }
+    result
+}
+
+def moduleVersionOf = { String group, String name ->
+    def artifact = configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts
+        .find { it.moduleVersion.id.group == group && it.moduleVersion.id.name == name }
+    if (artifact == null) {
+        throw new GradleException("Cannot stamp the connector manifest: ${group}:${name} is not on the runtimeClasspath.")
+    }
+    artifact.moduleVersion.id.version
+}
+
+def connectorMetaInf = layout.buildDirectory.dir('connector-jar/meta-inf')
+
+def prepareConnectorMetaInf = tasks.register('prepareConnectorMetaInf') {
+    group = 'build'
+    description = 'Merges the service registrations and collects third-party licences for connectorJar.'
+    def mainOutput = sourceSets.main.output
+    inputs.files(mainOutput)
+    inputs.files(configurations.runtimeClasspath)
+    outputs.dir(connectorMetaInf)
+    doLast {
+        def root = connectorMetaInf.get().asFile
+        project.delete(root)
+        def providersByService = new TreeMap<String, LinkedHashSet<String>>()
+        def collectServices = { FileTree tree ->
+            tree.matching { include 'META-INF/services/*' }.visit { entry ->
+                if (!entry.directory) {
+                    providersByService.computeIfAbsent(entry.name) { new LinkedHashSet<String>() }
+                        .addAll(entry.file.readLines('UTF-8')*.trim().findAll { it && !it.startsWith('#') })
+                }
+            }
+        }
+        def collectLicences = { FileTree tree, String library ->
+            tree.matching { include 'META-INF/*LICENSE*', 'META-INF/*NOTICE*', 'META-INF/*LICENCE*' }.visit { entry ->
+                if (!entry.directory) {
+                    def target = new File(root, "META-INF/licenses/${library}/${entry.name}")
+                    target.parentFile.mkdirs()
+                    target.bytes = entry.file.bytes
+                }
+            }
+        }
+        def runtime = classifyRuntime()
+        mainOutput.files.findAll { it.exists() }.each { collectServices(fileTree(it)) }
+        runtime.own.each { collectServices(it.isDirectory() ? fileTree(it) : zipTree(it)) }
+        runtime.thirdParty.each { library ->
+            def tree = library.isDirectory() ? fileTree(library) : zipTree(library)
+            collectServices(tree)
+            collectLicences(tree, library.name.replaceFirst(/\.jar$/, ''))
+        }
+        providersByService.each { service, providers ->
+            def target = new File(root, "META-INF/services/${service}")
+            target.parentFile.mkdirs()
+            target.text = providers.join('\n') + '\n'
+        }
+    }
+}
+
+def connectorJarTask = tasks.register('connectorJar', Jar) {
+    group = 'build'
+    description = 'The slim connector jar GoldenGate loads: own, ucp and upi classes plus only the third-party libraries GoldenGate lacks.'
+    dependsOn prepareConnectorMetaInf
+    archiveBaseName = connectorSettings.archiveBaseName
+    archiveClassifier = ''
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    from(sourceSets.main.output) {
+        include '**/*.class'
+        exclude 'module-info.class', 'META-INF/**'
+    }
+    from({ classifyRuntime().with { own + thirdParty }.collect { it.isDirectory() ? fileTree(it) : zipTree(it) } }) {
+        include '**/*.class'
+        exclude 'module-info.class', 'META-INF/**'
+    }
+    from(connectorMetaInf)
+    manifest {
+        attributes(
+            'Implementation-Title'  : rootProject.name,
+            'Implementation-Version': project.version
+        )
+    }
+    doFirst {
+        // The adapter's start-up build check reads these from the archive it was loaded from.
+        manifest.attributes(
+            'UCP-Build-Name'   : 'ucp-core',
+            'UCP-Build-Version': moduleVersionOf('com.cloudsufi.ucp', 'ucp-core'),
+            'UPI-Build-Name'   : connectorSettings.upiModule,
+            'UPI-Build-Version': moduleVersionOf('com.cloudsufi.upi', connectorSettings.upiModule)
+        )
+    }
+}
+
+def verifyConnectorJar = tasks.register('verifyConnectorJar') {
+    group = 'verification'
+    description = 'Fails when connectorJar holds anything but the bare minimum, or misses a class it needs.'
+    dependsOn connectorJarTask
+    def archive = connectorJarTask.flatMap { it.archiveFile }
+    def testClassDirectories = sourceSets.test.output.classesDirs
+    def jdeps = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(connectorJavaVersion) }
+        .map { new File(it.metadata.installationPath.asFile, 'bin/jdeps' + (org.gradle.internal.os.OperatingSystem.current().windows ? '.exe' : '')) }
+    doLast {
+        def jarFile = archive.get().asFile
+        def testClasses = testClassDirectories.files.findAll { it.exists() }.collectMany { dir ->
+            fileTree(dir).matching { include '**/*.class' }.files.collect { dir.toPath().relativize(it.toPath()).toString().replace('\\', '/') }
+        } as Set
+        def problems = []
+        new java.util.zip.ZipFile(jarFile).withCloseable { zip ->
+            zip.entries().each { entry ->
+                def name = entry.name
+                def permitted = name.endsWith('/') || name.endsWith('.class') || name == 'META-INF/MANIFEST.MF' ||
+                    name.startsWith('META-INF/services/') || name.startsWith('META-INF/licenses/')
+                if (!permitted) {
+                    problems << "not a class, service registration or licence: ${name}"
+                } else if (providedPackages.any { name.startsWith(it) }) {
+                    problems << "provided by GoldenGate, must not be bundled: ${name}"
+                } else if (name in testClasses) {
+                    problems << "test class: ${name}"
+                }
+            }
+        }
+        def provided = classifyRuntime().provided
+        def command = [jdeps.get().absolutePath, '--multi-release', "${connectorJavaVersion}", '--missing-deps']
+        if (!provided.isEmpty()) {
+            command += ['--class-path', provided.collect { it.absolutePath }.join(File.pathSeparator)]
+        }
+        command << jarFile.absolutePath
+        def process = new ProcessBuilder(command.collect { it.toString() }).redirectErrorStream(true).start()
+        def output = process.inputStream.getText('UTF-8').trim()
+        process.waitFor()
+        // Only our own classes count: a third-party library's optional dependencies (for example
+        // gRPC's Android or Conscrypt support) are legitimately absent.
+        output.readLines().findAll { it =~ /^\s*com\.cloudsufi\.\S+\s+->\s+\S+\s+not found/ }
+            .each { problems << "missing at run time: ${it.trim().replaceAll(/\s+/, ' ')}" }
+        if (process.exitValue() != 0 && problems.isEmpty()) {
+            problems << "jdeps failed: ${output}"
+        }
+        if (!problems.isEmpty()) {
+            throw new GradleException("connectorJar ${jarFile.name} breaks the bare-minimum rule (${problems.size()} problem(s)):\n  " +
+                problems.take(40).join('\n  ') + (problems.size() > 40 ? "\n  ... and ${problems.size() - 40} more" : ''))
+        }
+        logger.lifecycle("connectorJar ${jarFile.name}: ${String.format('%,d', jarFile.length())} bytes, bare minimum verified")
+    }
+}
+
+tasks.named('assemble') {
+    dependsOn connectorJarTask
+}
+tasks.named('check') {
+    dependsOn verifyConnectorJar
+}

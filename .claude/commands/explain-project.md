@@ -135,7 +135,7 @@ Skip this step for `no-javadoc`, or when the input asks for other tabs only.
 
 All output goes into `product-explanation/` at the top of the project, next to `src` or the module folders.
 
-1. **Name the page `<project>_<timestamp>.html`.** `<project>` is `rootProject.name` from `settings.gradle(.kts)`, else the Maven `artifactId`, else the directory name, with anything outside `A-Z a-z 0-9 . -` replaced by `-`. `<timestamp>` comes from `date +%Y%m%d_%H%M%S`. Every run writes a new page; never overwrite or delete an earlier one.
+1. **Name the page `<project>_<timestamp>.html`.** `<project>` is `rootProject.name` from `settings.gradle(.kts)`, else the Maven `artifactId`, else the directory name, with anything outside `A-Z a-z 0-9 . -` replaced by `-`. `<timestamp>` comes from `date +%d-%m-%Y_%H-%M-%S` (the day first, then the time with dashes, because Windows does not allow `:` in file names), for example `product-explanation/order-service_14-03-2026_10-15-02.html`. Every run writes a new page; never overwrite or delete an earlier one.
 2. **Create the folders and the diagram library:** `mkdir -p product-explanation/assets`, and if `product-explanation/assets/mermaid.min.js` doesn't exist, `cp .claude/templates/assets/mermaid.min.js product-explanation/assets/`.
 3. **Write the data** with `Write` as `product-explanation/<project>_<timestamp>.json`, in the shape described in `.claude/references/explain-project-data.md`. Keep it: it is the machine-readable form of the explanation.
 4. **Check and fill the page:**

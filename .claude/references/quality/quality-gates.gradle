@@ -1,0 +1,205 @@
+/*
+ * Shared quality gates: PMD and JaCoCo, the same in every repository.
+ *
+ * Canonical copy: .claude/references/quality/quality-gates.gradle in the Claude Java toolkit.
+ * Each repository keeps byte-identical copies of this file at config/quality-gates.gradle and of
+ * the two PMD rulesets at config/pmd/, and applies this file from its build:
+ *
+ *     apply from: 'config/quality-gates.gradle'                              // single module
+ *     subprojects { apply from: rootProject.file('config/quality-gates.gradle') }  // multi-module
+ *
+ * verifyQualityConfig fails `check` when any of the three files differs from the canonical copy in
+ * .claude/references/quality, so the rules cannot drift apart. Change them in the toolkit, then
+ * copy them to every repository.
+ *
+ * What it enforces:
+ *   - PMD 7.26.0: main sources against config/pmd/pmd-ruleset.xml, every other source set (test,
+ *     test fixtures, integration tests) against config/pmd/pmd-ruleset-test.xml. Any violation
+ *     fails the build. A rule that is wrong in one place is suppressed there, with a reason.
+ *   - JaCoCo: each module's tests must cover at least 80% of instructions and 70% of branches.
+ *     A repository may add stricter rules of its own; it may not lower these.
+ *   - A module with no tests fails the build, instead of JaCoCo skipping the check unnoticed.
+ *   - The build environment: Gradle 8.10.2 and a Java 17 toolchain for compiling and running, in
+ *     every build. A different version stops the build at once, on any task. The single exception
+ *     is the ucp-emulator-server build, pinned to Gradle 8.14.3 because the Spring Boot 4.1 plugin
+ *     refuses anything older; it still compiles and runs on Java 17.
+ */
+
+// ---------------------------------------------------------------------------
+// Build environment: checked when the build is configured, so a changed version is stopped before
+// any task runs, and checked again on every compile and test task in case one overrides it.
+// ---------------------------------------------------------------------------
+def expectedGradleVersion = rootProject.name == 'ucp-emulator-server' ? '8.14.3' : '8.10.2'
+def expectedJavaVersion = 17
+def environmentFix = "Restore it: gradle/wrapper/gradle-wrapper.properties must name gradle-${expectedGradleVersion}-bin.zip, " +
+    "and every module's java { toolchain { languageVersion = JavaLanguageVersion.of(${expectedJavaVersion}) } }. " +
+    "These versions are shared by every repository and change only in the Claude Java toolkit (.claude/references/quality)."
+
+if (gradle.gradleVersion != expectedGradleVersion) {
+    throw new GradleException("This build must run on Gradle ${expectedGradleVersion}, but it is running on ${gradle.gradleVersion}. " +
+        "Use ./gradlew, not a locally installed gradle. " + environmentFix)
+}
+def wrapperProperties = rootProject.file('gradle/wrapper/gradle-wrapper.properties')
+if (!wrapperProperties.isFile() || !wrapperProperties.text.contains("gradle-${expectedGradleVersion}-bin.zip")) {
+    throw new GradleException("The Gradle wrapper does not pin gradle-${expectedGradleVersion}-bin.zip (${wrapperProperties}). " + environmentFix)
+}
+
+def requireJavaVersion = { int actual, String where ->
+    if (actual != expectedJavaVersion) {
+        throw new GradleException("${where} uses Java ${actual}, but every build compiles and runs on Java ${expectedJavaVersion}. " + environmentFix)
+    }
+}
+
+afterEvaluate {
+    def moduleName = project.path == ':' ? project.name : project.path
+    def toolchainVersion = java.toolchain.languageVersion.getOrNull()
+    if (toolchainVersion == null) {
+        throw new GradleException("${moduleName} sets no Java toolchain. " + environmentFix)
+    }
+    requireJavaVersion(toolchainVersion.asInt(), "${moduleName}'s Java toolchain")
+}
+
+tasks.withType(JavaCompile).configureEach { task ->
+    task.doFirst {
+        requireJavaVersion(task.javaCompiler.get().metadata.languageVersion.asInt(), task.path)
+        if (task.options.release.isPresent()) {
+            requireJavaVersion(task.options.release.get(), "${task.path} (options.release)")
+        }
+    }
+}
+tasks.withType(Test).configureEach { task ->
+    task.doFirst { requireJavaVersion(task.javaLauncher.get().metadata.languageVersion.asInt(), task.path) }
+}
+tasks.withType(JavaExec).configureEach { task ->
+    task.doFirst { requireJavaVersion(task.javaLauncher.get().metadata.languageVersion.asInt(), task.path) }
+}
+
+tasks.register('verifyBuildEnvironment') {
+    group = 'verification'
+    description = 'Reports the pinned Gradle and Java versions this build runs on.'
+    def gradleVersion = gradle.gradleVersion
+    def toolchain = java.toolchain.languageVersion
+    doLast {
+        logger.lifecycle("Gradle ${gradleVersion} (pinned ${expectedGradleVersion}), Java toolchain ${toolchain.get()} (pinned ${expectedJavaVersion})")
+    }
+}
+
+apply plugin: 'pmd'
+apply plugin: 'jacoco'
+
+def coverageMinimum = [instruction: 0.80, branch: 0.70]
+def pmdMainRules = rootProject.file('config/pmd/pmd-ruleset.xml')
+def pmdTestRules = rootProject.file('config/pmd/pmd-ruleset-test.xml')
+
+pmd {
+    toolVersion = '7.26.0'
+    consoleOutput = true
+    ignoreFailures = false
+    ruleSets = []
+    ruleSetFiles = files(pmdMainRules)
+}
+
+tasks.withType(Pmd).configureEach { task ->
+    task.ignoreFailures = false
+    task.ruleSets = []
+    task.ruleSetFiles = files(task.name == 'pmdMain' ? pmdMainRules : pmdTestRules)
+    // PMD does not create its report folder; a first build from a clean checkout failed without it.
+    task.doFirst { task.reports.html.outputLocation.get().asFile.parentFile.mkdirs() }
+}
+
+jacoco {
+    toolVersion = '0.8.15'
+}
+
+tasks.named('test') {
+    finalizedBy 'jacocoTestReport'
+}
+
+tasks.named('jacocoTestReport') {
+    dependsOn 'test'
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+tasks.named('jacocoTestCoverageVerification') {
+    dependsOn 'test'
+    violationRules {
+        rule {
+            element = 'BUNDLE'
+            limit {
+                counter = 'INSTRUCTION'
+                value = 'COVEREDRATIO'
+                minimum = coverageMinimum.instruction
+            }
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = coverageMinimum.branch
+            }
+        }
+    }
+}
+
+// JaCoCo skips its verification when there is no execution data, so a module without tests would
+// pass the coverage gate by not being measured. This task turns that into a failure.
+def requireCoverageData = tasks.register('requireCoverageData') {
+    group = 'verification'
+    description = 'Fails when the tests produced no coverage data, so the coverage gate cannot pass by being skipped.'
+    dependsOn 'test'
+    def execFile = layout.buildDirectory.file('jacoco/test.exec')
+    def modulePath = project.path == ':' ? project.name : project.path
+    def minimums = "${(coverageMinimum.instruction * 100) as int}% instruction and ${(coverageMinimum.branch * 100) as int}% branch"
+    doLast {
+        if (!execFile.get().asFile.exists()) {
+            throw new GradleException("${modulePath} ran no tests, so its coverage cannot be measured. " +
+                "The quality gate requires ${minimums} coverage.")
+        }
+    }
+}
+
+// The canonical copies live in the toolkit's .claude folder, which may sit above this build's root
+// (a repository holding several separate builds), so look for it upwards.
+def findCanonicalDir = { File start ->
+    File dir = start
+    while (dir != null && !new File(dir, '.claude/references/quality').isDirectory()) {
+        dir = dir.parentFile
+    }
+    dir == null ? null : new File(dir, '.claude/references/quality')
+}
+
+def verifyQualityConfig = tasks.register('verifyQualityConfig') {
+    group = 'verification'
+    description = 'Fails when the PMD rulesets or this script differ from the canonical copies in .claude/references/quality.'
+    def root = rootProject.projectDir
+    def canonical = findCanonicalDir(root)
+    def sharedFiles = [
+        'config/pmd/pmd-ruleset.xml'     : 'pmd-ruleset.xml',
+        'config/pmd/pmd-ruleset-test.xml': 'pmd-ruleset-test.xml',
+        'config/quality-gates.gradle'    : 'quality-gates.gradle'
+    ]
+    // Adapters also share the connector jar definition; libraries do not have it.
+    if (new File(root, 'config/connector-jar.gradle').exists()) {
+        sharedFiles['config/connector-jar.gradle'] = 'connector-jar.gradle'
+    }
+    def pairs = sharedFiles.collect { local, shared -> [local, new File(root, local), canonical == null ? null : new File(canonical, shared)] }
+    doLast {
+        if (canonical == null) {
+            throw new GradleException('No .claude/references/quality folder was found above ' + root +
+                '. Copy the Claude Java toolkit\'s .claude folder into this repository.')
+        }
+        def normalised = { File f -> f.text.replace('\r\n', '\n') } // a CRLF checkout is not drift
+        def drift = pairs.findAll { name, local, shared ->
+            !local.exists() || !shared.exists() || normalised(local) != normalised(shared)
+        }.collect { it[0] }
+        if (!drift.isEmpty()) {
+            throw new GradleException('Quality configuration differs from the canonical copy in ' + canonical +
+                ': ' + drift.join(', ') + '. Copy the canonical files over; shared rules change only in the toolkit.')
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn 'jacocoTestCoverageVerification', requireCoverageData, verifyQualityConfig, 'verifyBuildEnvironment'
+}

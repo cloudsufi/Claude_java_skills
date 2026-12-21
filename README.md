@@ -50,6 +50,7 @@ cp -r Claude_java_skills/.claude /path/to/your-repo/
   references/explain-project-data.md   the data shape behind the project explanation page
   references/secure-java-snippets.md   verified hardened-XML and AES-GCM code
   references/finding-explanations.md   how each review finding is explained simply
+  references/quality/                  the shared PMD rulesets and quality-gates.gradle (PMD + JaCoCo)
   scripts/fill-explanation.py          checks explanation data and writes the page
   scripts/explain-javadoc.gradle       Gradle init script: Javadoc without failing on doc errors
 ```
@@ -194,7 +195,7 @@ The command never edits code by hand. It writes the report and the whitelist fil
 
 ### The report
 
-Each review writes `review/<project>_<timestamp>.html` at the top of the project, next to `src`. Open it in any browser.
+Each review writes `review/<project>_<timestamp>.html` at the top of the project, next to `src`, for example `review/order-service_14-03-2026_10-15-02.html` (day first; dashes in the time because Windows does not allow `:` in file names). Design documents and explanation pages use the same timestamp. Open it in any browser.
 
 - **Summary page:** overall score and grade, verdict, findings per priority, test coverage against the enforced minimums, least-covered classes, score per area, gate results, and every change in priority order.
 - **Interactive charts on the summary:** findings by area and by class as stacked bars split by priority, and a class-by-area heat map. Hovering a bar or cell shows its count; clicking it lists exactly those findings.
@@ -227,6 +228,33 @@ Add this line to the project's `.gitignore` so the reports stay local while the 
 ```text
 review/*.html
 ```
+
+## Shared quality gates
+
+`.claude/references/quality/` holds the one PMD ruleset for main sources, the one for test sources, and `quality-gates.gradle`, which wires PMD 7.26.0 and JaCoCo into a build the same way everywhere:
+
+- PMD on every source set; any violation fails the build.
+- JaCoCo with at least 80% instruction and 70% branch coverage per module; a repository may add stricter rules, not weaker ones.
+- A module that ran no tests fails, instead of its coverage check being skipped.
+- `verifyQualityConfig` fails `check` when the repository's copies differ from the canonical ones.
+- The build environment is pinned: Gradle 8.10.2 and a Java 17 toolchain for compiling and running. A build with any other version stops on its first task (`ucp-emulator-server` alone uses Gradle 8.14.3, which Spring Boot 4.1 needs).
+
+`connector-jar.gradle` is the one definition of an adapter's deployable jar (`./gradlew connectorJar`). It holds only the module's, ucp-core's and the upi modules' classes, plus third-party libraries GoldenGate does not provide (with their licences) and merged service registrations: never the Connect SDK, Jackson, SLF4J, tests, docs or sample configuration. `verifyConnectorJar`, part of `check`, inspects the built jar and checks with `jdeps` that nothing it needs is missing.
+
+To use them, copy the three files and apply the script:
+
+```bash
+mkdir -p config/pmd
+cp .claude/references/quality/pmd-ruleset*.xml config/pmd/
+cp .claude/references/quality/quality-gates.gradle config/
+```
+
+```groovy
+apply from: 'config/quality-gates.gradle'                                  // single-module build
+subprojects { apply from: rootProject.file('config/quality-gates.gradle') } // multi-module build
+```
+
+`/code-review` reports a switched-off gate, a lowered minimum, a skipped coverage check or a drifted copy as a Major finding.
 
 ## Things to know
 

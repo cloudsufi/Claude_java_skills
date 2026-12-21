@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="Java PMD ruleset (main sources)"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+
+  <description>
+    The one PMD ruleset for main sources, identical in every repository. Imports
+    the standard PMD categories (best practices, error-prone, performance,
+    multithreading, security, design, code style) and excludes only the rules
+    that every repository agreed conflict with terse, intentionally designed
+    framework code or with google-java-format output.
+
+    Canonical copy: .claude/references/quality/pmd-ruleset.xml in the Claude
+    Java toolkit. Each repository keeps a byte-identical copy at
+    config/pmd/pmd-ruleset.xml, and the build's verifyQualityConfig task fails
+    when the two differ. Change the canonical copy, then copy it everywhere.
+    A rule that is wrong for one place is suppressed there, with
+    @SuppressWarnings("PMD.RuleName") and a written reason beside it, never
+    excluded here.
+  </description>
+  <!-- PARAMETER POLICY - the ruleset is necessary but NOT sufficient. Two gaps
+       the rules below cannot close, both of which caused a real cleanup:
+         1. MethodArgumentCouldBeFinal SKIPS parameters that are unused in the
+            method body, so no-op hooks (onLeased, doInitialize, ...) slip past
+            a green build. Only a grep/AST sweep or code review catches those.
+         2. Test sources are checked by pmd-ruleset-test.xml, which enforces
+            only the parameter rules; test style is left to code review.
+       Do not assume "build is green" means "every parameter is final". -->
+
+
+  <!-- Error-prone: keep the whole category. -->
+  <rule ref="category/java/errorprone.xml">
+    <exclude name="AvoidLiteralsInIfCondition"/>
+    <exclude name="AvoidFieldNameMatchingMethodName"/>
+    <exclude name="AvoidDuplicateLiterals"/>
+    <exclude name="UseProperClassLoader"/>
+  </rule>
+
+  <!-- Best practices: keep, drop the JUnit-opinionated and noisy ones.
+       AvoidReassigningParameters stays ON: method parameters must never be
+       reassigned. -->
+  <rule ref="category/java/bestpractices.xml">
+    <exclude name="GuardLogStatement"/>
+    <exclude name="LiteralsFirstInComparisons"/>
+  </rule>
+
+  <!-- Performance: keep the whole category. -->
+  <rule ref="category/java/performance.xml">
+    <exclude name="AvoidInstantiatingObjectsInLoops"/>
+  </rule>
+
+  <!-- Multithreading: relevant for the concurrent queues. -->
+  <rule ref="category/java/multithreading.xml">
+    <exclude name="UseConcurrentHashMap"/>
+    <exclude name="DoNotUseThreads"/>
+    <exclude name="AvoidUsingVolatile"/>
+    <exclude name="AvoidSynchronizedStatement"/>
+    <exclude name="AvoidSynchronizedAtMethodLevel"/>
+  </rule>
+
+  <!-- Security. -->
+  <rule ref="category/java/security.xml"/>
+  <!-- Custom: no hardcoded secrets. Flags any variable/field whose name suggests
+       a credential (password, token, apiKey, secret, ...) initialized with a
+       non-trivial string literal. Externalize such values (env var / system
+       property / runtime parameter) instead - sensitive data must never reach
+       git. This rule only sees Java source; it is not a secret scanner. -->
+  <rule name="HardcodedSecret"
+        language="java"
+        message="Possible hardcoded secret: variable name suggests a credential and it is initialized with a string literal. Externalize it (env var / -D system property / runtime parameter) - never commit sensitive values."
+        class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
+    <description>
+      Credential-named variables must not be initialized with hardcoded string
+      literals. Read them from the environment or a runtime parameter instead.
+    </description>
+    <priority>1</priority>
+    <properties>
+      <property name="xpath">
+        <value><![CDATA[
+//VariableDeclarator[
+  VariableId[matches(lower-case(@Name),
+    '(password|passwd|pwd|secret|token|apikey|api_key|accesskey|access_key|clientsecret|client_secret|credential|privatekey|private_key|authheader|auth_header)')]
+  and
+  StringLiteral[string-length(@Image) > 8]
+  and
+  not(StringLiteral[
+    (: an identifier or dotted config KEY, not a value: "pageToken", "connector.apiKey", "access_token" :)
+    matches(@Image, '^"[A-Za-z_]+(\.[A-Za-z_]+)*"$')
+    (: a URL path: "/oauth/token" :)
+    or matches(@Image, '^"/')
+    (: a format template carrying placeholders rather than a literal secret :)
+    or contains(@Image, '%')
+  ])
+]
+        ]]></value>
+      </property>
+    </properties>
+  </rule>
+
+
+  <!-- Design: keep, but relax the metrics/style opinions that fight a framework API. -->
+  <rule ref="category/java/design.xml">
+    <exclude name="LawOfDemeter"/>
+    <exclude name="LoosePackageCoupling"/>
+    <exclude name="TooManyMethods"/>
+    <exclude name="ExcessiveImports"/>
+    <exclude name="DataClass"/>
+    <exclude name="ExcessivePublicCount"/>
+    <exclude name="CyclomaticComplexity"/>
+    <exclude name="CognitiveComplexity"/>
+    <exclude name="NPathComplexity"/>
+    <exclude name="GodClass"/>
+    <exclude name="TooManyFields"/>
+    <exclude name="SignatureDeclareThrowsException"/>
+    <exclude name="AvoidRethrowingException"/>
+  </rule>
+
+  <!-- Code style: keep the substantive ones, drop the purely cosmetic. -->
+  <rule ref="category/java/codestyle.xml">
+    <exclude name="OnlyOneReturn"/>
+    <exclude name="AtLeastOneConstructor"/>
+    <exclude name="LongVariable"/>
+    <exclude name="ShortVariable"/>
+    <exclude name="ShortClassName"/>
+    <exclude name="ShortMethodName"/>
+    <exclude name="CommentDefaultAccessModifier"/>
+    <exclude name="LocalVariableCouldBeFinal"/>
+    <!-- MethodArgumentCouldBeFinal stays ON (project policy): method parameters must be declared final; suppress only genuine false positives with @SuppressWarnings("PMD.MethodArgumentCouldBeFinal"). -->
+    <exclude name="ConfusingTernary"/>
+    <exclude name="UselessParentheses"/>
+    <exclude name="UnnecessaryLocalBeforeReturn"/>
+    <exclude name="UseExplicitTypes"/>
+    <exclude name="LinguisticNaming"/>
+    <exclude name="FieldNamingConventions"/>
+    <exclude name="CallSuperInConstructor"/>
+    <exclude name="EmptyMethodInAbstractClassShouldBeAbstract"/>
+  </rule>
+
+</ruleset>

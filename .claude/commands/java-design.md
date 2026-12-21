@@ -115,7 +115,7 @@ Every requirement, decision, risk, open question and task carries a tag that is 
 
 1. **Name it `<project>_<use-case>_<timestamp>.html` and put it in `design/`** at the top of the project, next to `src`.
    - `<project>` is `rootProject.name` from `settings.gradle(.kts)`, else the Maven `artifactId`, else the directory name. `<use-case>` is the title in lower case, at most six words. In both, replace anything outside `A-Z a-z 0-9 . -` with `-`.
-   - `<timestamp>` comes from `date +%Y%m%d_%H%M%S`. Example: `design/order-service_place-and-track-an-order_20260314_101502.html`.
+   - `<timestamp>` comes from `date +%d-%m-%Y_%H-%M-%S`: the day first, then the time with dashes, because Windows does not allow `:` in file names. Example: `design/order-service_place-and-track-an-order_14-03-2026_10-15-02.html`.
    - Create the folders with `mkdir -p design/assets`. Every run writes a new file; never overwrite or delete an earlier document.
    - **Put the diagram library beside it, once:** if `design/assets/mermaid.min.js` doesn't exist, run `cp .claude/templates/assets/mermaid.min.js design/assets/`. The document needs it to draw its diagrams without a network connection.
 2. **Copy the template, then fill in the data.** Run `cp .claude/templates/design-report.html design/<name>`, then use `Edit` on the copy to replace the single line `{"placeholder": true}` with the design data as one line of JSON. Change nothing else: the template already holds the tabs, the overview page, diagram drawing with zoom and full screen, search, the tracking tags and the theme button. If the template file is missing, say so and give the design in the chat instead.
