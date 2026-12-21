@@ -294,7 +294,8 @@ gate green by suppressing, excluding, lowering a threshold or editing a ruleset.
 ## 7. Before handing over
 
 - Re-read your own diff as a reviewer would, against sections 2 to 5.
-- Update what the change made stale outside the code: the project's written rules,
-  configuration documentation, and anything generated that the project says to regenerate.
+- Update what the change made stale outside the code, following the `keep-docs-current` skill:
+  `CLAUDE.md`, `README.md`, API descriptions, Javadoc, and anything generated that the project
+  says to regenerate. They go in the same commit as the code.
 - Report honestly: what was run and its result, the exact command for any gate that could not
   run here, and anything a reviewer should look at twice.

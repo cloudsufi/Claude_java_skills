@@ -68,6 +68,7 @@ Answer each question from the diff before writing a word of the message.
 - State an effect only when the diff shows it, and say which way it goes: "closes", "reduces", "adds", "no longer".
 - If the change **introduces** a security or scalability risk, write it in the message honestly, and also tell the user outside the message, before any commit is made.
 - If the staged changes mix unrelated work (a feature plus an unrelated refactor), say so and suggest `split`.
+- **Check the documentation is in step,** using the `keep-docs-current` skill's mapping from a change to the documents it makes stale (`CLAUDE.md`, `README.md`, API descriptions, Javadoc). If the diff changes code, build, configuration or an API but not the documents it affects, list the stale documents before the message and recommend updating them in this commit. This command does not edit them itself.
 
 ## 4. Write the message
 

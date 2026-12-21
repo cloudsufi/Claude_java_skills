@@ -1,10 +1,11 @@
 # Claude Java toolkit
 
-A `.claude` folder for Java projects: one coding skill, three slash commands and seven review agents for Claude Code. Copy the folder into a Java repository and Claude Code picks it up; nothing has to be installed.
+A `.claude` folder for Java projects: two skills, three slash commands and seven review agents for Claude Code. Copy the folder into a Java repository and Claude Code picks it up; nothing has to be installed.
 
 | Piece | Name | What it does |
 | --- | --- | --- |
 | Skill | `java-coding` | Clean-code rules Claude follows whenever it writes or changes Java |
+| Skill | `keep-docs-current` | Keeps `CLAUDE.md`, `README.md`, API docs and Javadoc in step with the code before every commit or push |
 | Command | `/commit-msg` | Writes a commit message: what changed, where, why, impact, security and scalability |
 | Command | `/java-design` | Turns a use case into a full design (C4, UML, data model, decisions, plan) as an HTML document |
 | Command | `/code-review` | Runs the quality gates, reviews the code with seven parallel reviewers, and writes an HTML report |
@@ -28,6 +29,7 @@ cp -r Claude_java_skills/.claude /path/to/your-repo/
 ```text
 .claude/
   skills/java-coding/SKILL.md          the coding skill
+  skills/keep-docs-current/SKILL.md    keeps CLAUDE.md, README, API docs and Javadoc current
   commands/commit-msg.md               /commit-msg
   commands/code-review.md              /code-review
   commands/java-design.md              /java-design
@@ -58,6 +60,20 @@ Claude loads this skill on its own before it writes, edits, refactors or fixes a
 - the formatter, PMD and coverage gates, and never loosening a gate to get a green build.
 
 The repository's own rules always win over the skill's defaults.
+
+## The `keep-docs-current` skill
+
+Claude loads this skill on its own before it commits, pushes or opens a pull request for a change to code, build, configuration or an API, and when asked to create or refresh `CLAUDE.md` or `README.md`. It:
+
+- works out what the commit or push changes, and maps each change to the documents it makes stale;
+- updates `CLAUDE.md` (what the repository is, build and test commands, layout, how it works, configuration, quality gates, conventions), `README.md`, API descriptions and Javadoc;
+- regenerates generated documents with their build task instead of editing them by hand;
+- checks that every command, path, class and configuration key named in a changed document exists;
+- puts the documentation in the same commit as the code, and reports what was updated and what could not be.
+
+`/commit-msg` uses the same mapping and lists stale documents before writing the message.
+
+A skill guides Claude; it does not block a push made outside Claude. To enforce it for every push, add a CI check, for example one that fails when source files change but no document does, or a Javadoc build with warnings treated as errors.
 
 ## `/commit-msg`
 
