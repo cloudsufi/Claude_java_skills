@@ -1,0 +1,18 @@
+// Gradle init script used by /explain-project.
+// Generates Javadoc for every module without changing the project's build files:
+// a Javadoc error is reported but does not fail the run, and doclint is relaxed so
+// missing comments don't stop the documentation from being written.
+// Run: ./gradlew javadoc --init-script .claude/scripts/explain-javadoc.gradle --continue
+// Add -Dexplain.private=true to include package-private and private members.
+allprojects {
+    tasks.withType(Javadoc).configureEach {
+        failOnError = false
+        options.encoding = 'UTF-8'
+        if (options instanceof CoreJavadocOptions) {
+            options.addStringOption('Xdoclint:none', '-quiet')
+        }
+        if (System.getProperty('explain.private') == 'true') {
+            options.memberLevel = JavadocMemberLevel.PRIVATE
+        }
+    }
+}

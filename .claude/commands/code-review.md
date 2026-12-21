@@ -121,6 +121,7 @@ Seven reviewers each own one slice. Their checklists live in `.claude/agents/`, 
 - the target: the exact files, package or module, and for a diff the changed files with their changed line ranges;
 - the repo rules that apply to its slice, the Java version and the libraries the build declares;
 - the tool results it needs: JaCoCo numbers and missed-branch classes for the test reviewer, PMD findings for the design reviewer, `javadoc` output for the docs reviewer, and for the security reviewer whether this is a quick pass or a full `security` review;
+- that every finding needs an `explain` object, written for a first-year developer as `.claude/references/finding-explanations.md` describes;
 - nothing about what the other reviewers found, and no expected conclusion.
 
 Reviewers only read; they never edit and never run commands. Each returns findings as JSON in the report's shape, plus what is good, its limitations, and any Blocker it saw outside its slice.
@@ -143,8 +144,9 @@ Do this yourself, on the combined findings of every reviewer and of step 3, befo
 4. **Separate kinds.** A confirmed defect, a risk, a design trade-off and a style preference are different things; the priority and the wording say which.
 5. **Remove** anything speculative, anything purely stylistic that a formatter owns, and anything whose remedy costs more than the problem.
 6. **Add the proof.** For each priority 1 and 2 finding, name the test that would fail today and pass after the fix.
-7. **Apply the whitelist** (step 6), then **give every remaining finding its tracking tag,** in priority order, as described under "Output".
-8. **Write down the limits:** what was read in full, what was only sampled, what was skipped, which checks couldn't run, and every limitation a reviewer reported. Never imply full coverage that wasn't achieved.
+7. **Check every explanation** against `.claude/references/finding-explanations.md`: it has the parts its priority and area require; the plain words, the animation, the reproduction steps and the plan say the same thing as the finding and its fix; every `from` and `to` is a participant and every `frame` is closed; the failing step is marked `bad` and the changed steps `good`. Rewrite any explanation a newcomer couldn't follow, and write the missing ones, including for the findings from step 3. When findings are merged, merge their explanations too.
+8. **Apply the whitelist** (step 6), then **give every remaining finding its tracking tag,** in priority order, as described under "Output".
+9. **Write down the limits:** what was read in full, what was only sampled, what was skipped, which checks couldn't run, and every limitation a reviewer reported. Never imply full coverage that wasn't achieved.
 
 ## 6. The whitelist: accepted findings
 
@@ -251,7 +253,16 @@ Every finding carries a tag that is unique across all reports, so it can be quot
          "method": "findOrder(String)", "why": "What goes wrong, and the rule or principle behind it.",
          "code": {"start": 40, "lines": ["public Order findOrder(final String orderId) {", "  Order order = orders.get(orderId);", "  return order;", "}"], "highlight": [42]},
          "fix": "What to change, in a sentence.", "fixCode": "the corrected code", "confidence": "High",
-         "validation": "The test that fails today and passes after the fix.", "note": "optional"
+         "validation": "The test that fails today and passes after the fix.", "note": "optional",
+         "explain": {
+           "plain": "In plain words: what the code does and what goes wrong.", "analogy": "optional", "impact": "Who notices, and how.",
+           "terms": [{"term": "Optional", "meaning": "A box that either holds a value or is empty, so the caller has to check."}],
+           "reproduce": ["Step one.", "Step two."], "expected": "What should happen.", "actual": "What happens instead.", "reproduceCode": "a test or command",
+           "problem": {"title": "What happens today", "participants": [{"id": "ctrl", "name": "OrderController"}], "steps": [{"kind": "call", "from": "ctrl", "to": "ctrl", "message": "...", "detail": "...", "bad": true}]},
+           "fix": {"title": "After the fix", "participants": [{"id": "ctrl", "name": "OrderController"}], "steps": [{"kind": "call", "from": "ctrl", "to": "ctrl", "message": "...", "detail": "...", "good": true}]},
+           "diagram": {"title": "optional", "nodes": [{"id": "a", "label": "..."}], "edges": [{"from": "a", "to": "a", "label": "...", "step": 1}]},
+           "plan": ["The fix, step by step."]
+         }
        }
      ],
      "good": ["What was done well."],
@@ -265,6 +276,7 @@ Every finding carries a tag that is unique across all reports, so it can be quot
    - **`code` is the code of concern, copied exactly from the file:** the offending lines with two or three lines of context, `start` being the real line number of the first line, and `highlight` listing the line numbers that are the actual problem. Every finding that points at code has one.
    - **`rule`** is a short, stable name for the kind of problem: the PMD rule name for a PMD finding, `spotless-format`, `jacoco-coverage`, or a kebab-case name such as `returns-null` or `missing-javadoc`. Use the same name for the same kind of problem every time; the whitelist matches on it.
    - **`coverageByClass`** lists up to 15 of the least-covered classes in the target. **`whitelisted`** lists the entries that matched in this run, with the tag from the whitelist file.
+   - **`explain`** is on every finding: the plain-words explanation, steps to reproduce, the animated before-and-after sequence diagrams, an optional animated diagram and the fix plan. Its shape, and how much each finding needs, are set out in `.claude/references/finding-explanations.md`; read it before writing any. The report shows it under each finding as "Explain it simply", open by default for priority 1.
    - **`confidence`** is `High`, `Medium` or `Low`, from step 5. **`validation`** is required for priority 1 and 2 findings. **`limitations`** carries the limits written down in step 5. **`good`** includes security controls and design choices that are sound and should be kept.
    - **`gates[].status`** is `pass`, `fail`, `missing` or `not-run`.
    - **`coverage`** carries the JaCoCo instruction, branch and line numbers with the enforced minimum for each (leave `minimum` out when none is enforced), plus the share of types and methods that have Javadoc when it was counted. If coverage wasn't measured, use an empty list and say why in `coverageNote`. Never estimate a percentage.
@@ -295,6 +307,7 @@ Keep it short; the detail is in the report.
 - Suggested fixes must compile and keep the tests green. Check the imports and types, and that every API you suggest exists in the library versions and the Java version the build declares.
 - Don't invent commands. Say "run `./gradlew pmdMain`" only if PMD is applied. There is no `spotbugs` plugin id without the `com.github.` prefix.
 - No vague findings such as "could be better" or "consider refactoring". Each one has a location, a reason and a fix.
+- Don't write an explanation that restates the title in longer words, uses jargon it doesn't explain, or animates something the finding doesn't claim. A first-year developer must be able to follow it without the code open.
 - Don't report formatting by hand where a formatter is wired; report the formatter's result.
 - Don't call something a JVM problem without saying why the path is hot, and never present an unmeasured estimate as a measurement.
 - Don't suggest a pattern, an abstraction or an optimisation that makes the code harder to read for no present gain.

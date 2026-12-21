@@ -15,6 +15,8 @@
   /* heatmap: one hue, light to dark */
   --h1: #cce3fd; --h2: #9dc8f7; --h3: #6aabf1; --h4: #257de0; --h5: #0f4a96;
   --h1-ink: #0b0b0b; --h2-ink: #0b0b0b; --h3-ink: #0b0b0b; --h4-ink: #ffffff; --h5-ink: #ffffff;
+  /* explanation diagrams */
+  --node-bg: #ffffff; --node-head: #e8eefb; --node-edge: #8a96aa; --edge: #6b7687; --act: #2456c5; --pulse: #d0461b; --bad-bg: #fde8e7; --good-bg: #e3f4e8;
 }
 [data-theme="dark"] {
   --bg: #12151b; --panel: #1b2029; --ink: #e6e9ef; --muted: #9aa5b5; --line: #2e3542;
@@ -24,6 +26,7 @@
   --f1-ink: #ffffff; --f2-ink: #0b0b0b; --f3-ink: #ffffff; --f4-ink: #ffffff;
   --h1: #0e3d7e; --h2: #1757ac; --h3: #2370cd; --h4: #519ced; --h5: #9dc8f7;
   --h1-ink: #ffffff; --h2-ink: #ffffff; --h3-ink: #ffffff; --h4-ink: #0b0b0b; --h5-ink: #0b0b0b;
+  --node-bg: #1f2530; --node-head: #263553; --node-edge: #5e6a7e; --edge: #8b96a8; --act: #8ab0ff; --pulse: #ff9a6b; --bad-bg: #3d1d1c; --good-bg: #173322;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, "Segoe UI", Roboto, Arial, sans-serif; }
@@ -124,6 +127,59 @@ a { color: var(--accent); }
 ol.order { margin: 0; padding-left: 22px; } ol.order li { margin: 4px 0; }
 .empty { color: var(--muted); padding: 20px 0; }
 .note { color: var(--muted); font-size: 13px; margin-top: 6px; }
+/* plain-language explanation of a finding: tabs, animated sequences, flow diagram */
+details.explain { margin-top: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+details.explain > summary { cursor: pointer; padding: 8px 12px; font-weight: 600; color: var(--accent); }
+details.explain > summary span { color: var(--muted); font-weight: 400; font-size: 13px; }
+details.explain[open] > summary { border-bottom: 1px solid var(--line); }
+.xbody { padding: 10px 12px 14px; }
+.xtabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+.xtabs button { padding: 4px 12px; font-size: 13px; border-radius: 16px; }
+.xtabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--panel); font-weight: 600; }
+.xpane p { margin: 0 0 8px; max-width: 95ch; }
+.xpane h4 { margin: 12px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.xpane ol, .xpane ul { margin: 0 0 8px; padding-left: 22px; } .xpane li { margin: 4px 0; }
+.xpane dl { display: grid; grid-template-columns: minmax(120px, 200px) 1fr; gap: 4px 14px; margin: 0; }
+.xpane dt { font-weight: 600; } .xpane dd { margin: 0; }
+.xpair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 1000px) { .xpair { grid-template-columns: 1fr; } }
+.xside { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; min-width: 0; }
+.xside.bad { border-top: 4px solid var(--p1); } .xside.good { border-top: 4px solid var(--ok); }
+.xside .xt { font-weight: 700; margin-bottom: 6px; }
+.xstage { overflow: auto; max-height: 460px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.xplayer { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 8px; font-size: 13px; }
+.xplayer button { padding: 2px 10px; font-size: 13px; }
+.xplayer .pos { color: var(--muted); font-variant-numeric: tabular-nums; }
+.narrate { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: var(--code-bg); border-left: 4px solid var(--accent); min-height: 2.6em; font-size: 14px; }
+.narrate.bad { border-left-color: var(--p1); background: var(--bad-bg); } .narrate.good { border-left-color: var(--ok); background: var(--good-bg); }
+.xvs { display: grid; grid-template-columns: 80px 1fr; gap: 4px 10px; margin: 8px 0; }
+.xvs b { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; padding-top: 2px; }
+svg.xseq text, svg.xflow text { fill: var(--ink); font: 12.5px system-ui, "Segoe UI", Roboto, Arial, sans-serif; }
+.xseq .phead rect { fill: var(--node-head); stroke: var(--node-edge); }
+.xseq .phead.ext rect { stroke-dasharray: 5 3; fill: var(--node-bg); }
+.xseq .phead text.name { font-weight: 700; } .xseq .phead text.stereo { fill: var(--muted); font-size: 11px; font-style: italic; }
+.xseq line.life { stroke: var(--node-edge); stroke-dasharray: 4 4; }
+.xseq .msg { cursor: pointer; }
+.xseq .msg path.ln { fill: none; stroke: var(--edge); stroke-width: 1.4; } .xseq .msg path.ln.dash { stroke-dasharray: 6 4; }
+.xseq .msg path.hit { fill: none; stroke: transparent; stroke-width: 14; }
+.xseq .msg.bad path.ln { stroke: var(--p1); stroke-width: 2; } .xseq .msg.bad text.mlabel { fill: var(--p1); font-weight: 700; }
+.xseq .msg.good path.ln { stroke: var(--ok); stroke-width: 2; } .xseq .msg.good text.mlabel { fill: var(--ok); font-weight: 700; }
+.xseq .msg.active path.ln { stroke-width: 3.2; } .xseq .msg.active:not(.bad):not(.good) path.ln { stroke: var(--act); }
+.xseq .msg.active text.mlabel { font-weight: 700; }
+.xseq .msg.future, .xseq .note.future { opacity: .2; }
+.xseq .note rect { fill: var(--hl); stroke: var(--hl-edge); } .xseq .note text { font-size: 12px; }
+.xseq .note.bad rect { fill: var(--bad-bg); stroke: var(--p1); } .xseq .note.good rect { fill: var(--good-bg); stroke: var(--ok); }
+.xseq .frame rect.f { fill: none; stroke: var(--node-edge); } .xseq .frame path.tab { fill: var(--node-head); stroke: var(--node-edge); }
+.xseq .frame text.ft { font-weight: 700; font-size: 11.5px; } .xseq .frame text.cond { fill: var(--muted); font-size: 11.5px; font-style: italic; }
+.xseq .frame line.else { stroke: var(--node-edge); stroke-dasharray: 5 4; }
+.xseq .mk-solid, .xflow .mk-solid { fill: var(--edge); stroke: none; } .xseq .mk-open { fill: none; stroke: var(--edge); stroke-width: 1.4; }
+circle.pulse { fill: var(--pulse); }
+.xflow .fnode rect { fill: var(--node-bg); stroke: var(--node-edge); stroke-width: 1.3; }
+.xflow .fnode.bad rect { fill: var(--bad-bg); stroke: var(--p1); stroke-width: 2; } .xflow .fnode.good rect { fill: var(--good-bg); stroke: var(--ok); stroke-width: 2; }
+.xflow .fedge path { fill: none; stroke: var(--edge); stroke-width: 1.4; } .xflow .fedge.dash path { stroke-dasharray: 6 4; }
+.xflow .fedge.bad path { stroke: var(--p1); stroke-width: 2; } .xflow .fedge.good path { stroke: var(--ok); stroke-width: 2; }
+.xflow .fedge.active path { stroke-width: 3.2; }
+.xflow .fedge text { fill: var(--muted); font-size: 11.5px; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
 @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } .card.hero { grid-column: auto; } .row { grid-template-columns: 110px 1fr 2.6em; } }
 @media print { .sticky, #themeBtn, #tip { display: none; } section[hidden] { display: block !important; } body { background: #fff; } }
 </style>
@@ -385,6 +441,333 @@ ol.order { margin: 0; padding-left: 22px; } ol.order li { margin: 4px 0; }
     });
     return pre;
   }
+  /* ---------- plain-language explanations: animated sequences, flow diagrams, steps ---------- */
+  var measureCtx = document.createElement("canvas").getContext("2d");
+  var SANS = "12.5px system-ui, 'Segoe UI', Roboto, Arial, sans-serif", SANS_BOLD = "700 12.5px system-ui, 'Segoe UI', Roboto, Arial, sans-serif";
+  function textWidth(text, font) { measureCtx.font = font; return measureCtx.measureText(String(text)).width; }
+  function fitText(text, font, max) {
+    text = String(text);
+    if (textWidth(text, font) <= max) { return text; }
+    while (text.length > 1 && textWidth(text + "…", font) > max) { text = text.slice(0, -1); }
+    return text + "…";
+  }
+  function wrapText(text, font, max) {
+    var lines = [], line = "";
+    String(text || "").split(/\s+/).forEach(function (w) {
+      var next = line ? line + " " + w : w;
+      if (line && textWidth(next, font) > max) { lines.push(line); line = w; } else { line = next; }
+    });
+    if (line) { lines.push(line); }
+    return lines.length ? lines : [""];
+  }
+  function svgText(attrs, text) { var t = svg("text", attrs); t.textContent = text; return t; }
+  function tone(item) { return item.bad ? " bad" : item.good ? " good" : ""; }
+  function pulseAlong(layer, path, speed, done) {
+    var len = path.getTotalLength(), start = null, dur = Math.min(1400, 350 + len * 1.4) / speed, dot = svg("circle", { "class": "pulse", r: 6 }), state = { raf: 0, dot: dot };
+    layer.appendChild(dot);
+    function frame(t) {
+      if (start === null) { start = t; }
+      var k = Math.min(1, (t - start) / dur), pt = path.getPointAtLength(len * k);
+      dot.setAttribute("cx", pt.x); dot.setAttribute("cy", pt.y);
+      if (k < 1) { state.raf = requestAnimationFrame(frame); } else { dot.remove(); if (done) { done(); } }
+    }
+    state.raf = requestAnimationFrame(frame);
+    return state;
+  }
+  /* a UML sequence diagram that plays step by step; steps marked bad or good are drawn in red or green */
+  function SeqView(host, seq, onStep) {
+    var parts = seq.participants || [], steps = seq.steps || [], idx = {};
+    parts.forEach(function (p, i) { idx[p.id] = i; });
+    var widths = parts.map(function (p) { return Math.max(110, textWidth(p.name || p.id, SANS_BOLD) + 26); });
+    var gaps = parts.map(function () { return 36; }), numbered = 0;
+    steps.forEach(function (st) {
+      var k = st.kind || "call";
+      if (k === "call" || k === "return" || k === "async" || k === "self") { st._n = ++numbered; }
+      var a = idx[st.from], b = idx[st.to];
+      if (a === undefined || b === undefined || Math.abs(a - b) !== 1) { return; }
+      var lo = Math.min(a, b), need = textWidth((st._n ? st._n + ". " : "") + (st.message || ""), SANS) + 28 - (widths[lo] + widths[lo + 1]) / 2;
+      gaps[lo] = Math.min(240, Math.max(gaps[lo], need));
+    });
+    var cx = [], x = Math.max(16, 108 - (widths[0] || 0) / 2);
+    parts.forEach(function (p, i) { cx.push(x + widths[i] / 2); x += widths[i] + gaps[i]; });
+    var W = Math.max(x - (gaps[gaps.length - 1] || 0) + 16, (cx[cx.length - 1] || 0) + 108, 320), y = 72, frames = [], stack = [], selfW = 32;
+    steps.forEach(function (st, i) {
+      var k = st.kind || "call";
+      if (k === "frame") { y += 28; stack.push({ i: i, top: y - 20, elses: [], min: Infinity, max: -Infinity, depth: stack.length }); return; }
+      if (k === "else") { y += 26; if (stack.length) { stack[stack.length - 1].elses.push({ y: y - 14, label: st.label || st.message || "" }); } return; }
+      if (k === "frameEnd") { y += 12; var fr = stack.pop(); if (fr) { fr.bottom = y; frames.push(fr); } return; }
+      var a = idx[st.from], b = idx[st.to] === undefined ? a : idx[st.to];
+      if (a === undefined) { return; }
+      stack.forEach(function (fr) { fr.min = Math.min(fr.min, a, b); fr.max = Math.max(fr.max, a, b); });
+      if (k === "note") {
+        var span = a !== b ? Math.abs(cx[a] - cx[b]) + 120 : 200;
+        st._lines = wrapText(st.message || "", SANS, Math.max(150, span - 16));
+        y += 12; st._y = y; st._h = st._lines.length * 16 + 10; y += st._h;
+        return;
+      }
+      y += k === "self" ? 32 : 38; st._y = y;
+      if (k === "self") { y += 22; }
+    });
+    while (stack.length) { var open = stack.pop(); open.bottom = y + 8; frames.push(open); }
+    var H = y + 30, uid = "x" + Math.random().toString(36).slice(2, 8);
+    var root = svg("svg", { "class": "xseq", width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Sequence diagram: " + (seq.title || "") });
+    var defs = svg("defs");
+    [["solid", "M0,0 L12,6 L0,12 Z", "mk-solid"], ["open", "M0,0 L12,6 L0,12", "mk-open"]].forEach(function (m) {
+      var mk = svg("marker", { id: uid + "-" + m[0], viewBox: "0 0 12 12", refX: 11, refY: 6, markerWidth: 11, markerHeight: 11, orient: "auto", markerUnits: "userSpaceOnUse" });
+      mk.appendChild(svg("path", { d: m[1], "class": m[2] }));
+      defs.appendChild(mk);
+    });
+    root.appendChild(defs);
+    var frameLayer = svg("g", {}), lifeLayer = svg("g", {}), msgLayer = svg("g", {});
+    root.appendChild(frameLayer); root.appendChild(lifeLayer); root.appendChild(msgLayer);
+    parts.forEach(function (p, i) {
+      var g = svg("g", { "class": "phead" + (p.kind === "external" || p.kind === "actor" ? " ext" : "") });
+      var stereo = p.kind && p.kind !== "class" ? p.kind : null, h = stereo ? 44 : 32;
+      g.appendChild(svg("rect", { x: cx[i] - widths[i] / 2, y: 12, width: widths[i], height: h, rx: p.kind === "actor" ? 16 : 4 }));
+      if (stereo) { g.appendChild(svgText({ "class": "stereo", x: cx[i], y: 27, "text-anchor": "middle" }, "«" + stereo + "»")); }
+      g.appendChild(svgText({ "class": "name", x: cx[i], y: stereo ? 44 : 33, "text-anchor": "middle" }, p.name || p.id));
+      lifeLayer.appendChild(svg("line", { "class": "life", x1: cx[i], x2: cx[i], y1: 12 + h, y2: H - 8 }));
+      lifeLayer.appendChild(g);
+    });
+    frames.forEach(function (fr) {
+      var st = steps[fr.i], lo = fr.min === Infinity ? 0 : fr.min, hi = fr.max === -Infinity ? parts.length - 1 : fr.max, inset = fr.depth * 8;
+      var x1 = cx[lo] - widths[lo] / 2 - 6 + inset, x2 = cx[hi] + Math.max(widths[hi] / 2, selfW + 10) + 6 - inset;
+      var g = svg("g", { "class": "frame" }), label = st.type || "opt", tw = textWidth(label, SANS_BOLD) + 16;
+      g.appendChild(svg("rect", { "class": "f", x: x1, y: fr.top, width: x2 - x1, height: fr.bottom - fr.top }));
+      g.appendChild(svg("path", { "class": "tab", d: "M" + x1 + "," + fr.top + " h" + tw + " v12 l-6,6 h-" + (tw - 6) + " Z" }));
+      g.appendChild(svgText({ "class": "ft", x: x1 + 6, y: fr.top + 13 }, label));
+      if (st.label || st.message) { g.appendChild(svgText({ "class": "cond", x: x1 + tw + 8, y: fr.top + 13 }, "[" + (st.label || st.message) + "]")); }
+      fr.elses.forEach(function (e) {
+        g.appendChild(svg("line", { "class": "else", x1: x1, x2: x2, y1: e.y, y2: e.y }));
+        if (e.label) { g.appendChild(svgText({ "class": "cond", x: x1 + 8, y: e.y + 13 }, "[" + e.label + "]")); }
+      });
+      frameLayer.appendChild(g);
+    });
+    var shown = [], ctl = null;
+    steps.forEach(function (st) {
+      var k = st.kind || "call";
+      if (k === "frame" || k === "else" || k === "frameEnd" || st._y === undefined) { return; }
+      var a = idx[st.from], b = idx[st.to] === undefined ? a : idx[st.to], g, path = null;
+      if (k === "note") {
+        var nx1 = Math.min(cx[a], cx[b]) - 60, nx2 = Math.max(cx[a], cx[b]) + 60;
+        if (a === b) { nx1 = cx[a] - 100; nx2 = cx[a] + 100; }
+        g = svg("g", { "class": "note" + tone(st) });
+        g.appendChild(svg("rect", { x: nx1, y: st._y, width: nx2 - nx1, height: st._h, rx: 3 }));
+        st._lines.forEach(function (line, j) { g.appendChild(svgText({ x: nx1 + 8, y: st._y + 17 + j * 16 }, line)); });
+      } else {
+        var label = (st._n ? st._n + ". " : "") + (st.message || ""), d, lx, ly, anchor = "middle", room;
+        if (k === "self" || a === b) { d = "M" + cx[a] + "," + (st._y - 8) + " h" + selfW + " v22 h-" + selfW; lx = cx[a] + selfW + 8; ly = st._y + 2; anchor = "start"; room = 240; }
+        else { d = "M" + cx[a] + "," + st._y + " L" + cx[b] + "," + st._y; lx = (cx[a] + cx[b]) / 2; ly = st._y - 7; room = Math.abs(cx[a] - cx[b]) - 14; }
+        g = svg("g", { "class": "msg" + tone(st), tabindex: "0", role: "button", "aria-label": label });
+        path = svg("path", { "class": "ln" + (k === "return" ? " dash" : ""), d: d, "marker-end": "url(#" + uid + (k === "async" || k === "return" ? "-open" : "-solid") + ")" });
+        g.appendChild(svg("path", { "class": "hit", d: d }));
+        g.appendChild(path);
+        g.appendChild(svgText({ "class": "mlabel", x: lx, y: ly, "text-anchor": anchor }, fitText(label, SANS, Math.max(60, room))));
+        var tip = svg("title", {}); tip.textContent = label + (st.detail ? "\n" + st.detail : ""); g.appendChild(tip);
+      }
+      var p = shown.length;
+      g.addEventListener("click", function () { ctl.go(p); });
+      g.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ctl.go(p); } });
+      msgLayer.appendChild(g);
+      shown.push({ st: st, g: g, path: path });
+    });
+    host.appendChild(root);
+    ctl = player(shown, msgLayer, host, onStep);
+    return ctl;
+  }
+  /* a small box-and-arrow diagram; edges with a step number light up in order when played */
+  function FlowView(host, flow, onStep) {
+    var nodes = flow.nodes || [], edges = (flow.edges || []).filter(function (e) { return e.from !== e.to; }), byId = {}, out = {}, layer = {}, seen = {};
+    nodes.forEach(function (n) { byId[n.id] = n; out[n.id] = []; });
+    edges.forEach(function (e) { if (byId[e.from] && byId[e.to]) { out[e.from].push(e.to); } });
+    function place(id, depth, path) {
+      if (path[id]) { return; }
+      if (layer[id] !== undefined && layer[id] >= depth) { return; }
+      layer[id] = depth; path[id] = true;
+      out[id].forEach(function (t) { place(t, depth + 1, path); });
+      delete path[id];
+    }
+    var targets = {};
+    edges.forEach(function (e) { targets[e.to] = true; });
+    nodes.forEach(function (n) { if (!targets[n.id]) { place(n.id, 0, seen); } });
+    nodes.forEach(function (n) { if (layer[n.id] === undefined) { place(n.id, 0, seen); } });
+    var cols = [];
+    nodes.forEach(function (n) {
+      n._lines = wrapText(n.label || n.id, SANS_BOLD, 170);
+      n._w = Math.max(100, Math.max.apply(null, n._lines.map(function (l) { return textWidth(l, SANS_BOLD); })) + 26);
+      n._h = 18 + n._lines.length * 16;
+      (cols[layer[n.id]] = cols[layer[n.id]] || []).push(n);
+    });
+    var x = 16, H = 0, gap = 90;
+    cols.forEach(function (col) { var h = col.reduce(function (s, n) { return s + n._h + 26; }, -26); H = Math.max(H, h); });
+    cols.forEach(function (col) {
+      var w = Math.max.apply(null, col.map(function (n) { return n._w; })), h = col.reduce(function (s, n) { return s + n._h + 26; }, -26), y = 20 + (H - h) / 2;
+      col.forEach(function (n) { n._x = x + (w - n._w) / 2; n._y = y; y += n._h + 26; });
+      x += w + gap;
+    });
+    var W = Math.max(x - gap + 16, 300); H += 40;
+    var uid = "f" + Math.random().toString(36).slice(2, 8);
+    var root = svg("svg", { "class": "xflow", width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": flow.title || "Diagram" });
+    var defs = svg("defs"), mk = svg("marker", { id: uid + "-a", viewBox: "0 0 12 12", refX: 11, refY: 6, markerWidth: 11, markerHeight: 11, orient: "auto", markerUnits: "userSpaceOnUse" });
+    mk.appendChild(svg("path", { d: "M0,0 L12,6 L0,12 Z", "class": "mk-solid" }));
+    defs.appendChild(mk); root.appendChild(defs);
+    var edgeLayer = svg("g", {}), nodeLayer = svg("g", {}), pulseLayer = svg("g", {});
+    root.appendChild(edgeLayer); root.appendChild(nodeLayer); root.appendChild(pulseLayer);
+    var shown = [];
+    edges.forEach(function (e) {
+      var a = byId[e.from], b = byId[e.to];
+      if (!a || !b) { return; }
+      var forward = b._x > a._x, x1, y1, x2, y2, d;
+      if (forward) { x1 = a._x + a._w; y1 = a._y + a._h / 2; x2 = b._x; y2 = b._y + b._h / 2; d = "M" + x1 + "," + y1 + " C" + (x1 + 45) + "," + y1 + " " + (x2 - 45) + "," + y2 + " " + x2 + "," + y2; }
+      else { x1 = a._x + a._w / 2; y1 = a._y + a._h; x2 = b._x + b._w / 2; y2 = b._y + b._h; var dip = Math.max(y1, y2) + 34; d = "M" + x1 + "," + y1 + " C" + x1 + "," + dip + " " + x2 + "," + dip + " " + x2 + "," + y2; }
+      var g = svg("g", { "class": "fedge" + tone(e) + (e.dashed ? " dash" : "") }), path = svg("path", { d: d, "marker-end": "url(#" + uid + "-a)" });
+      g.appendChild(path);
+      edgeLayer.appendChild(g);
+      if (e.label) {
+        g.appendChild(svgText({ x: (x1 + x2) / 2, y: forward ? (y1 + y2) / 2 - 6 : Math.max(y1, y2) + 30, "text-anchor": "middle" }, fitText(e.label, SANS, 220)));
+      }
+      if (e.step) { shown.push({ st: { message: e.label || "", detail: e.detail, bad: e.bad, good: e.good, step: e.step }, g: g, path: path }); }
+    });
+    nodes.forEach(function (n) {
+      var g = svg("g", { "class": "fnode" + tone(n) + (n.kind === "store" ? " store" : "") });
+      g.appendChild(svg("rect", { x: n._x, y: n._y, width: n._w, height: n._h, rx: n.kind === "store" ? 14 : 5 }));
+      n._lines.forEach(function (l, i) { g.appendChild(svgText({ x: n._x + n._w / 2, y: n._y + 21 + i * 16, "text-anchor": "middle", "font-weight": "700" }, l)); });
+      if (n.detail) { var tip = svg("title", {}); tip.textContent = n.detail; g.appendChild(tip); }
+      nodeLayer.appendChild(g);
+    });
+    shown.sort(function (p, q) { return p.st.step - q.st.step; });
+    host.appendChild(root);
+    return player(shown, pulseLayer, host, onStep);
+  }
+  /* step-through state shared by both diagram kinds */
+  function player(shown, layer, host, onStep) {
+    var cur = -1, playing = false, timer = null, anim = null, speed = 1;
+    function paint() { shown.forEach(function (x, p) { x.g.classList.toggle("active", p === cur); x.g.classList.toggle("future", cur >= 0 && p > cur); }); }
+    function halt() { clearTimeout(timer); if (anim) { cancelAnimationFrame(anim.raf); anim.dot.remove(); anim = null; } }
+    function show(p, then) {
+      halt();
+      cur = p; paint();
+      var x = shown[p];
+      if (x.st._y !== undefined && host.clientHeight && (x.st._y < host.scrollTop + 50 || x.st._y > host.scrollTop + host.clientHeight - 40)) { host.scrollTop = Math.max(0, x.st._y - 100); }
+      if (onStep) { onStep(x.st, p, shown.length, playing); }
+      if (x.path && x.path.getTotalLength) { anim = pulseAlong(layer, x.path, speed, function () { anim = null; if (then) { timer = setTimeout(then, 700 / speed); } }); }
+      else if (then) { timer = setTimeout(then, 1400 / speed); }
+    }
+    function step() { if (!playing) { return; } if (cur + 1 >= shown.length) { playing = false; if (onStep) { onStep(shown[cur] && shown[cur].st, cur, shown.length, false); } return; } show(cur + 1, step); }
+    var self = {
+      count: shown.length,
+      play: function () { if (cur + 1 >= shown.length) { cur = -1; } playing = true; step(); },
+      pause: function () { playing = false; halt(); if (onStep && cur >= 0) { onStep(shown[cur].st, cur, shown.length, false); } },
+      next: function () { playing = false; if (cur + 1 < shown.length) { show(cur + 1); } },
+      prev: function () { playing = false; if (cur > 0) { show(cur - 1); } },
+      go: function (p) { playing = false; if (p >= 0 && p < shown.length) { show(p); } },
+      reset: function () { playing = false; halt(); cur = -1; paint(); host.scrollTop = 0; if (onStep) { onStep(null, -1, shown.length, false); } },
+      isPlaying: function () { return playing; }
+    };
+    return self;
+  }
+  /* one animated diagram with its controls and a narration line under it */
+  function animated(kind, spec, sideTone, title) {
+    var box = el("div", { "class": "xside" + (sideTone ? " " + sideTone : "") });
+    if (title) { box.appendChild(el("div", { "class": "xt", text: title })); }
+    if (spec.caption) { box.appendChild(el("p", { "class": "note", text: spec.caption })); }
+    var bar = el("div", { "class": "xplayer" }), stage = el("div", { "class": "xstage" }), say = el("div", { "class": "narrate", "aria-live": "polite" });
+    var playBtn = el("button", { type: "button", text: "▶ Play" }), pos = el("span", { "class": "pos" });
+    box.appendChild(bar); box.appendChild(stage); box.appendChild(say);
+    var view = null;
+    function narrate(st, p, total, playing) {
+      playBtn.textContent = playing ? "⏸ Pause" : "▶ Play";
+      pos.textContent = p < 0 ? plural(total, "step") : "Step " + (p + 1) + " of " + total;
+      say.className = "narrate" + (st ? tone(st) : "");
+      say.textContent = st ? (st._n ? st._n + ". " : "") + (st.message || "") + (st.detail ? " — " + st.detail : "") : (kind === "flow" && !total ? "Hover a box for more." : "Press Play, or click a step, to follow what happens.");
+    }
+    view = kind === "flow" ? FlowView(stage, spec, narrate) : SeqView(stage, spec, narrate);
+    if (view.count) {
+      bar.appendChild(el("button", { type: "button", text: "⏮", "aria-label": "Restart", on: ["click", function () { view.reset(); }] }));
+      bar.appendChild(el("button", { type: "button", text: "◀", "aria-label": "Back one step", on: ["click", function () { view.prev(); }] }));
+      playBtn.addEventListener("click", function () { if (view.isPlaying()) { view.pause(); } else { view.play(); } });
+      bar.appendChild(playBtn);
+      bar.appendChild(el("button", { type: "button", text: "▶|", "aria-label": "Next step", on: ["click", function () { view.next(); }] }));
+      bar.appendChild(pos);
+    } else { bar.hidden = true; }
+    narrate(null, -1, view.count, false);
+    return { node: box, view: view };
+  }
+  function explainPanel(f) {
+    var x = f.explain;
+    if (!x) { return null; }
+    var parts = [];
+    if (x.plain || x.impact || x.analogy) { parts.push("in plain words"); }
+    if (x.problem || x.fix) { parts.push("animated before and after"); }
+    if (x.diagram) { parts.push("diagram"); }
+    if ((x.reproduce && x.reproduce.length) || x.reproduceCode) { parts.push("steps to reproduce"); }
+    if (x.plan && x.plan.length) { parts.push("fix plan"); }
+    var d = el("details", { "class": "explain" }, el("summary", {}, "Explain it simply ", el("span", { text: "· " + parts.join(" · ") })));
+    var built = false;
+    d.addEventListener("toggle", function () { if (d.open && !built) { built = true; d.appendChild(build()); } });
+    function build() {
+      var body = el("div", { "class": "xbody" }), tabsBar = el("div", { "class": "xtabs", role: "tablist" }), holder = el("div"), panes = [];
+      body.appendChild(tabsBar); body.appendChild(holder);
+      function pane(label, make) {
+        var b = el("button", { type: "button", role: "tab", "aria-selected": "false", text: label }), node = null;
+        b.addEventListener("click", function () {
+          panes.forEach(function (p) { p.b.setAttribute("aria-selected", p.b === b ? "true" : "false"); if (p.node) { p.node.hidden = p.b !== b; } });
+          if (!node) { node = el("div", { "class": "xpane" }); holder.appendChild(node); make(node); panes.forEach(function (p) { if (p.b === b) { p.node = node; } }); }
+        });
+        tabsBar.appendChild(b);
+        panes.push({ b: b, node: null });
+      }
+      function para(node, title, text) { if (!text) { return; } node.appendChild(el("h4", { text: title })); node.appendChild(el("p", { text: text })); }
+      if (x.plain || x.impact || x.analogy) {
+        pane("In plain words", function (node) {
+          para(node, "What goes wrong", x.plain);
+          para(node, "Think of it like this", x.analogy);
+          para(node, "Who notices, and how", x.impact);
+          if (x.terms && x.terms.length) {
+            node.appendChild(el("h4", { text: "Words used here" }));
+            var dl = el("dl");
+            x.terms.forEach(function (t) { dl.appendChild(el("dt", { text: t.term })); dl.appendChild(el("dd", { text: t.meaning })); });
+            node.appendChild(dl);
+          }
+        });
+      }
+      if (x.problem || x.fix) {
+        pane("See it happen", function (node) {
+          var pair = el("div", { "class": x.problem && x.fix ? "xpair" : "" }), views = [];
+          if (x.problem && x.fix) {
+            node.appendChild(el("div", { "class": "xplayer" }, el("button", { type: "button", text: "▶ Play both side by side", on: ["click", function () { views.forEach(function (v) { v.reset(); v.play(); }); }] })));
+          }
+          if (x.problem) { var a = animated("seq", x.problem, "bad", x.problem.title || "What happens today"); views.push(a.view); pair.appendChild(a.node); }
+          if (x.fix) { var b = animated("seq", x.fix, "good", x.fix.title || "What happens after the fix"); views.push(b.view); pair.appendChild(b.node); }
+          node.appendChild(pair);
+        });
+      }
+      if (x.diagram) {
+        pane(x.diagram.title || "Diagram", function (node) { node.appendChild(animated("flow", x.diagram, x.diagram.tone || "", null).node); });
+      }
+      if ((x.reproduce && x.reproduce.length) || x.reproduceCode) {
+        pane("Steps to reproduce", function (node) {
+          if (x.reproduce && x.reproduce.length) { var ol = el("ol"); x.reproduce.forEach(function (s) { ol.appendChild(el("li", { text: s })); }); node.appendChild(ol); }
+          if (x.expected || x.actual) {
+            node.appendChild(el("div", { "class": "xvs" }, el("b", { text: "Expected" }), el("span", { text: x.expected || "" }), el("b", { text: "Actual" }), el("span", { "class": "p1", text: x.actual || "" })));
+          }
+          if (x.reproduceCode) { node.appendChild(el("h4", { text: "Try it yourself" })); node.appendChild(el("pre", { "class": "plain", text: x.reproduceCode })); }
+        });
+      }
+      if (x.plan && x.plan.length) {
+        pane("How to fix it", function (node) {
+          var ol = el("ol");
+          x.plan.forEach(function (s) { ol.appendChild(el("li", { text: s })); });
+          node.appendChild(ol);
+          if (f.validation) { para(node, "Done when", f.validation); }
+        });
+      }
+      if (panes.length) { panes[0].b.click(); }
+      return body;
+    }
+    if (f.priority === 1) { d.open = true; }
+    return d;
+  }
   function findingCard(f) {
     var done = isDone(f);
     var box = el("input", { type: "checkbox", id: "chk-" + f.id });
@@ -410,6 +793,8 @@ ol.order { margin: 0; padding-left: 22px; } ol.order li { margin: 4px 0; }
     if (f.fixCode) { node.appendChild(el("pre", { "class": "plain", text: f.fixCode })); }
     if (f.validation) { node.appendChild(el("div", { "class": "lbl", text: "How to prove the fix" })); node.appendChild(el("p", { text: f.validation })); }
     if (f.note) { node.appendChild(el("p", { "class": "note", text: f.note })); }
+    var explained = explainPanel(f);
+    if (explained) { node.appendChild(explained); }
     return node;
   }
   function findingsSection() {

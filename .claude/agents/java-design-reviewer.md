@@ -114,7 +114,8 @@ Return one JSON object and nothing else:
       "method": "findOrder(String)", "why": "What goes wrong, and the rule or principle behind it.",
       "code": {"start": 40, "lines": ["exact line 40", "exact line 41", "exact line 42"], "highlight": [42]},
       "fix": "What to change, in a sentence.", "fixCode": "the corrected code",
-      "validation": "The test that fails today and passes after the fix.", "note": "optional"
+      "validation": "The test that fails today and passes after the fix.", "note": "optional",
+      "explain": {"plain": "...", "impact": "...", "reproduce": ["..."], "expected": "...", "actual": "...", "problem": {"participants": [], "steps": []}, "fix": {"participants": [], "steps": []}, "plan": ["..."]}
     }
   ],
   "good": ["What is sound and should be kept."],
@@ -129,5 +130,6 @@ Return one JSON object and nothing else:
 - **`confidence`:** *High* (seen in the code), *Medium* (follows from the code but depends on something you didn't check, such as a caller or a configuration), *Low* (a risk worth a look, not a proven defect).
 - **`code`** is copied exactly from the file: the lines of concern with two or three lines of context, `start` being the real number of the first line and `highlight` the numbers of the lines that are the actual problem. Never shorten it with `...`.
 - **`validation`** is required for priority 1 and 2.
+- **`explain`** is required on every finding: the problem in plain words, steps to reproduce, an animated before-and-after sequence and a fix plan, written for a first-year developer. Read `.claude/references/finding-explanations.md` before your first finding, and follow its shape and its table of how much each finding needs.
 - **Group repeats:** the same problem many times in one class is one finding, with the places listed in `why` and one example in `code`.
 - Mask any secret: the first four characters followed by `***`.

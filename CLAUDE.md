@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-This repository holds a `.claude` folder that is copied into Java projects: two skills, three commands, seven review agents, two templates and two reference files. There is no application code and no build. `README.md` describes the toolkit for its users; this file is for changing it.
+This repository holds a `.claude` folder that is copied into Java projects: two skills, four commands, seven review agents, three templates, four reference files and two scripts. There is no application code and no build. `README.md` describes the toolkit for its users; this file is for changing it.
 
 ## Layout
 
@@ -11,12 +11,18 @@ This repository holds a `.claude` folder that is copied into Java projects: two 
 | `.claude/commands/commit-msg.md` | `/commit-msg` | Only when typed |
 | `.claude/commands/code-review.md` | `/code-review`: orchestration, gates, validation, whitelist, output | Only when typed |
 | `.claude/commands/java-design.md` | `/java-design`: use case to design document | Only when typed |
+| `.claude/commands/explain-project.md` | `/explain-project`: the existing codebase as an interactive explanation page | Only when typed |
 | `.claude/agents/java-*-reviewer.md` | The seven review checklists | Started by `/code-review` |
 | `.claude/templates/code-review-report.html` | The self-contained report page | Copied by `/code-review` |
 | `.claude/templates/design-report.html` | The design document page | Copied by `/java-design` |
-| `.claude/templates/assets/mermaid.min.js` | Mermaid 11.17.2, MIT licence; third-party, never edited | Copied to `design/assets/` by `/java-design` |
-| `.claude/references/design-diagrams.md` | Diagram templates, each one rendered and checked | Read by `/java-design` |
+| `.claude/templates/project-explanation.html` | The project explanation page | Filled by `scripts/fill-explanation.py` for `/explain-project` |
+| `.claude/templates/assets/mermaid.min.js` | Mermaid 11.17.2, MIT licence; third-party, never edited | Copied to `design/assets/` by `/java-design` and `product-explanation/assets/` by `/explain-project` |
+| `.claude/references/design-diagrams.md` | Diagram templates, each one rendered and checked | Read by `/java-design` and `/explain-project` |
+| `.claude/references/explain-project-data.md` | The data shape of the explanation page | Read by `/explain-project` |
 | `.claude/references/secure-java-snippets.md` | Verified hardened-XML and AES-GCM code | Read by the security reviewer |
+| `.claude/references/finding-explanations.md` | The `explain` part of a finding: plain words, reproduction, animated before and after, fix plan | Read by `/code-review` and the seven reviewers |
+| `.claude/scripts/fill-explanation.py` | Checks explanation data and writes the page and its OpenAPI file | Run by `/explain-project` |
+| `.claude/scripts/explain-javadoc.gradle` | Gradle init script: Javadoc that doesn't fail on doc errors | Run by `/explain-project` |
 
 ## Rules for every file
 
@@ -63,7 +69,8 @@ disable-model-invocation: true
 | Thing | Where it is defined |
 | --- | --- |
 | Area keys: `bugs`, `nulls`, `security`, `reliability`, `gates`, `tests`, `docs`, `design`, `jvm`, `improve` | `AREAS` in the template, the area table in the command, the `area` line in each agent |
-| Finding fields: `id`, `area`, `rule`, `priority`, `confidence`, `title`, `className`, `file`, `line`, `method`, `why`, `code`, `fix`, `fixCode`, `validation`, `note` | The JSON example in the command, "What to return" in each agent, `findingCard` in the template |
+| Finding fields: `id`, `area`, `rule`, `priority`, `confidence`, `title`, `className`, `file`, `line`, `method`, `why`, `code`, `fix`, `fixCode`, `validation`, `note`, `explain` | The JSON example in the command, "What to return" in each agent, `findingCard` in the template |
+| The `explain` object: `plain`, `analogy`, `impact`, `terms`, `reproduce`, `expected`, `actual`, `reproduceCode`, `problem`, `fix`, `diagram`, `plan`, and how much each priority needs | `references/finding-explanations.md` only; the command and agents point to it, and `explainPanel`, `SeqView` and `FlowView` in the template draw it |
 | Priorities 1 to 4, and the scoring (25, 10, 3 and 1 points; capped at 59 with a priority 1 finding) | `PENALTY` and `overallScore` in the template, described in the command |
 | Tracking tag `<PROJECT>-<epoch milliseconds>` | "Tracking tags" in the command; the template only displays `id` |
 | Whitelist entry fields and matching | Step 6 of the command |
@@ -77,21 +84,30 @@ Other points that are easy to break:
 - **Chart colours were checked for colour-blind separation and contrast in both themes:** the priority fills `--f1` to `--f3` (red, yellow, blue; `--f4` is a neutral grey) and the one-hue heat-map ramp `--h1` to `--h5`. Don't change one by eye; re-check the set. Text never takes a chart colour except inside its own mark.
 - **Charts are plain HTML, not a library:** stacked bars are flex rows of buttons, and the heat map is a real table. Every mark is a button with a tooltip and an `aria-label`, each chart has a "Show as a table" view, and a click calls `drill` to filter the findings.
 - **One filter state, one `refresh`.** All views (cards, tab counts, chart dimming, progress) are brought in line by `refresh()`; a new control changes `filt` and calls it.
+- **Explanation diagrams are the template's own SVG,** like the charts: `SeqView` draws the before-and-after sequences and `FlowView` the box-and-arrow diagram, both played step by step through `player`. They are built only when a reader opens "Explain it simply" (open by default for priority 1), so a long report stays fast. The explanation page has its own copy of the sequence drawing; a fix to one usually belongs in both.
 - **`rule` names must be stable.** The whitelist matches future findings on area, rule, file, class and method, so renaming a rule silently un-whitelists it.
 
 ## The design document
 
 - **Same fill-in mechanism as the review report:** one `{"placeholder": true}` line in `design-report.html` is replaced with JSON. The page renders `sections`, each a list of typed `blocks` (`text`, `list`, `table`, `code`, `callout`, `diagram`, `items`). A new block type needs a branch in `blockNode` and a line in the command's data description.
 - **Aspect keys and tab order** are defined once, in step 4 of the command. The template shows whatever sections it is given, in order.
-- **Diagrams are Mermaid source in the data,** drawn in the browser with `securityLevel: "strict"`. The SVG Mermaid returns is the only use of `innerHTML` in either template. The page loads `assets/mermaid.min.js` first, then a CDN, and falls back to showing the source.
+- **Diagrams are Mermaid source in the data,** drawn in the browser with `securityLevel: "strict"`. The SVG Mermaid returns is the only use of `innerHTML` in any template. The page loads `assets/mermaid.min.js` first, then a CDN, and falls back to showing the source.
 - **Every template in `design-diagrams.md` has been rendered.** After changing one, or upgrading `mermaid.min.js`, render them all again (build a document whose diagrams are the templates) and look at each. The C4 levels are flowcharts on purpose: Mermaid's own C4 syntax overlapped labels in testing.
-- **Both templates share the theme setting** (`code-review:theme` in local storage), so a reader's choice carries across reports.
+- **All three templates share the theme setting** (`code-review:theme` in local storage), so a reader's choice carries across reports.
+
+## The explanation page
+
+- **The data shape is defined once,** in `references/explain-project-data.md`. The template reads it, `scripts/fill-explanation.py` checks it, and the command describes how to gather it. A new field or kind is added in all three.
+- **The script fills the page, not `Edit`.** It replaces the `{"placeholder": true}` line, escapes `<`, refuses to overwrite an existing page, and writes nothing while any cross-reference is broken. Keep its checks in step with the template's lookups (`classById`, `modelById`, participants, `opById`).
+- **The class, model and sequence diagrams are the page's own SVG,** built with `createElementNS` and `textContent`, so they can be clicked, dragged and animated without loosening Mermaid's `strict` mode. Only the architecture tab uses Mermaid. `GraphView` (layered layout: parents above children, callers above what they use) serves both the class and model diagrams; `SeqView` serves both sequences and API flows.
+- **Colours come from the CSS variables,** including the node, edge, highlight and HTTP-method colours; add a new one to both themes.
+- **Cross-links go through `go(tab, id)`,** which also sets the `#tab/id` address. A new tab registers an opener in `openers`.
 
 ## Testing a change
 
 There is no automated test suite. Before committing:
 
-1. **Template:** fill a copy with sample JSON (replace the placeholder line), open it in a browser in both themes, and check the summary, the charts (hover, click, dimming when a filter is on), each tab, the theme button, the filters, "Copy tag" and the "Resolved" tick boxes. Run the script through `node --check` at the least.
+1. **Template:** fill a copy with sample JSON (replace the placeholder line), open it in a browser in both themes, and check the summary, the charts (hover, click, dimming when a filter is on), each tab, the theme button, the filters, "Copy tag" and the "Resolved" tick boxes. Run the script through `node --check` at the least. For the explanation page, fill it with `scripts/fill-explanation.py`, then check clicking and dragging a class, focus mode, playing a sequence, the HTTP panel of an API flow, an OpenAPI operation, the Javadoc frame and the header search.
 2. **Commands, skill and agents:** copy `.claude` into a Java project, start a new Claude Code session, and run the changed command or ask for a Java change that should trigger the skill. Say in the commit message what was and wasn't run.
 3. **Search for leftovers:** company names, the old `Bash(cmd:*)` form, and references to commands or steps that no longer exist.
 

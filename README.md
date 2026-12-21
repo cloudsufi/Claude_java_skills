@@ -1,6 +1,6 @@
 # Claude Java toolkit
 
-A `.claude` folder for Java projects: two skills, three slash commands and seven review agents for Claude Code. Copy the folder into a Java repository and Claude Code picks it up; nothing has to be installed.
+A `.claude` folder for Java projects: two skills, four slash commands and seven review agents for Claude Code. Copy the folder into a Java repository and Claude Code picks it up; nothing has to be installed.
 
 | Piece | Name | What it does |
 | --- | --- | --- |
@@ -8,6 +8,7 @@ A `.claude` folder for Java projects: two skills, three slash commands and seven
 | Skill | `keep-docs-current` | Keeps `CLAUDE.md`, `README.md`, API docs and Javadoc in step with the code before every commit or push |
 | Command | `/commit-msg` | Writes a commit message: what changed, where, why, impact, security and scalability |
 | Command | `/java-design` | Turns a use case into a full design (C4, UML, data model, decisions, plan) as an HTML document |
+| Command | `/explain-project` | Explains the existing codebase as an interactive HTML page: data models, architecture, UML class and sequence diagrams, animated API flows, OpenAPI and Javadoc |
 | Command | `/code-review` | Runs the quality gates, reviews the code with seven parallel reviewers, and writes an HTML report |
 | Agents | `java-*-reviewer` | The seven read-only reviewers that `/code-review` starts |
 
@@ -20,7 +21,7 @@ git clone https://github.com/cloudsufi/Claude_java_skills.git
 cp -r Claude_java_skills/.claude /path/to/your-repo/
 ```
 
-- If the target repository already has a `.claude` folder, copy the sub-folders into it instead of replacing it: `skills/`, `commands/`, `agents/`, `templates/` and `references/`.
+- If the target repository already has a `.claude` folder, copy the sub-folders into it instead of replacing it: `skills/`, `commands/`, `agents/`, `templates/`, `references/` and `scripts/`.
 - Start a new Claude Code session afterwards so the skill, commands and agents are loaded.
 - To update later, copy the folder again. The toolkit keeps no state in `.claude`.
 
@@ -33,6 +34,7 @@ cp -r Claude_java_skills/.claude /path/to/your-repo/
   commands/commit-msg.md               /commit-msg
   commands/code-review.md              /code-review
   commands/java-design.md              /java-design
+  commands/explain-project.md          /explain-project
   agents/java-correctness-reviewer.md  bugs, null safety, concurrency, errors
   agents/java-docs-reviewer.md         Javadoc and API docs
   agents/java-design-reviewer.md       SOLID, smells, patterns, refactoring options
@@ -42,9 +44,14 @@ cp -r Claude_java_skills/.claude /path/to/your-repo/
   agents/java-test-reviewer.md         coverage and test quality
   templates/code-review-report.html    the HTML report page
   templates/design-report.html         the HTML design document page
+  templates/project-explanation.html   the HTML project explanation page
   templates/assets/mermaid.min.js      Mermaid 11 (MIT licence), draws the design diagrams offline
   references/design-diagrams.md        tested diagram templates: C4, UML, data model
+  references/explain-project-data.md   the data shape behind the project explanation page
   references/secure-java-snippets.md   verified hardened-XML and AES-GCM code
+  references/finding-explanations.md   how each review finding is explained simply
+  scripts/fill-explanation.py          checks explanation data and writes the page
+  scripts/explain-javadoc.gradle       Gradle init script: Javadoc without failing on doc errors
 ```
 
 ## The `java-coding` skill
@@ -129,6 +136,35 @@ The document has an overview page and one tab per aspect. An aspect that has not
 - **Search** covers the whole document and shows on each tab how many matches it has. The theme button and "Print or save as PDF" are in the header and filter bar.
 - **Commit the `design/` folder** with the code; unlike review reports, design documents are worth keeping.
 
+## `/explain-project`
+
+Explains the codebase as it is, for someone who has never seen it. It reads the code, the build and the existing documents, and writes `product-explanation/<project>_<timestamp>.html`, next to `src`. It never edits code.
+
+```text
+/explain-project                        the whole project
+/explain-project order-core             one module
+/explain-project classes sequences      only those tabs
+/explain-project private                Javadoc with private members too
+/explain-project no-javadoc             don't run the build
+```
+
+| Tab | What it holds |
+| --- | --- |
+| Overview | Purpose, technology, modules, entry points, build commands and a glossary |
+| Data models | Entities, tables, DTOs, events and enums as a clickable diagram with fields, keys and relations |
+| Architecture | C4 context, container and component diagrams, module dependencies, layers and cross-cutting concerns |
+| Class diagram | An interactive UML class diagram: drag, zoom, click a class for its members and Javadoc, filter by package or relation, double-click to focus on its neighbours, download as SVG |
+| Sequence diagrams | The important flows as UML sequence diagrams that play step by step, with each message linked to its class and `file:line` |
+| API flows | Each endpoint's flow, animated, showing the HTTP request and response at every step |
+| OpenAPI | An OpenAPI 3.0.3 document for the API the project serves or calls, browsable in the page and saved as `<page>_openapi.json` |
+| Javadoc | The Javadoc generated by the build, with a searchable type index |
+
+- **Everything links:** a class name anywhere opens it in the class diagram; a model, an endpoint or a flow opens in its own tab, and the search box in the header jumps to any of them. Links such as `#classes/com.acme.orders.service.OrderService` open the page at that item.
+- **Light and dark themes** share the setting with the review and design pages.
+- **The data is kept** as `product-explanation/<project>_<timestamp>.json`. A script checks every cross-reference in it before the page is written.
+- **Javadoc** is generated with the project's own build and copied to `product-explanation/javadoc/`. A Gradle init script stops Javadoc errors from failing the run, so no build file is changed. If the build can't run, the tab shows a type index taken from the source instead.
+- **Works offline,** as long as the `assets/` and `javadoc/` folders stay beside the page. Commit `product-explanation/` to share it, but usually leave `product-explanation/javadoc/` out of git: it is large and regenerated by each run.
+
 ## `/code-review`
 
 Reviews a file, package, module, the uncommitted diff, a branch or a pull request.
@@ -165,6 +201,7 @@ Each review writes `review/<project>_<timestamp>.html` at the top of the project
 - **Filters that apply everywhere:** search, priority, class, confidence and "hide resolved". The tab counts and the charts update to show what matches.
 - **An "All findings" tab, and one tab per area:** Bugs, Null safety, Security, Reliability, Quality gates, Tests and coverage, Documentation, Design and code smells, JVM load, Improvements.
 - **Each finding:** the class, file and line, why it matters, the code of concern with the problem lines highlighted, the suggested change, and the test that would prove the fix.
+- **"Explain it simply" under each finding,** written for a developer in their first year: the problem in plain words with an everyday comparison and who notices it, steps to reproduce with expected and actual results (and a test to try), animated sequence diagrams of what happens today and after the fix, played side by side with a narration line per step and the failing and fixed steps in red and green, an animated diagram where state, data flow, threads or object lifetimes matter, and the fix as an ordered plan. Blockers, Majors and every bug, null-safety, security or reliability finding get all of it; the rest get the plain words and the before-and-after animation.
 - **Working through it:** a light and dark theme button, and a "Resolved" tick box per finding (remembered in that browser) with a progress bar on the summary.
 
 Reports are never overwritten or deleted by the command; delete them when you are done with them.
@@ -195,7 +232,7 @@ review/*.html
 
 - **`/code-review` shares its name with a command built into Claude Code.** A project command with the same name is expected to take its place in that repository. If you want to keep the built-in one, rename `commands/code-review.md` to `java-code-review.md`.
 - **The gates need the build.** Spotless, PMD and JaCoCo are run through Gradle (`./gradlew`) or Maven (`./mvnw`). A gate the build doesn't have is reported as a finding, not silently skipped.
-- **A full review of a module starts seven agents,** which uses noticeably more tokens than a single pass. For three files or fewer the command reviews inline.
+- **A full review of a module starts seven agents,** which uses noticeably more tokens than a single pass. For three files or fewer the command reviews inline. The plain-language explanation and animations on every finding add to that, most for reviews with many Blockers and Majors.
 - **The reviewers read the working tree.** For a branch or pull request that isn't checked out, the command does the review itself rather than starting the agents.
 - **JVM findings are read from the code, not measured.** The report says so, and names the measurement (JFR, GC log, `jcmd`) that would confirm them.
 
