@@ -23,6 +23,11 @@
  *     every build. A different version stops the build at once, on any task. The single exception
  *     is the ucp-emulator-server build, pinned to Gradle 8.14.3 because the Spring Boot 4.1 plugin
  *     refuses anything older; it still compiles and runs on Java 17.
+ *   - Every jar holds only what runs: classes, the resources the code reads, service registrations,
+ *     licences and (for a Spring Boot jar) its runtime libraries. Never the Claude toolkit, review
+ *     reports, generated explanation or design pages, documentation, presentation material,
+ *     diagrams, source-only files such as .proto, or test and coverage output. verifyJarContents
+ *     opens every jar the build makes and fails `check` if one slips in.
  */
 
 // ---------------------------------------------------------------------------
@@ -200,6 +205,79 @@ def verifyQualityConfig = tasks.register('verifyQualityConfig') {
     }
 }
 
+// ---------------------------------------------------------------------------
+// What a jar may hold: only what is needed to run it.
+// ---------------------------------------------------------------------------
+// Matched against the path inside the archive, so a resource under BOOT-INF/classes/ is caught too,
+// and only for files that are not classes.
+// Nothing here is read at run time by any module: code that needs a resource keeps it as a
+// .properties, .yaml, .sql, certificate or service file, which stay allowed.
+def nonRuntimeEntries = [
+    '**/.claude/**', '**/review/**', '**/product-explanation/**', '**/design/**', '**/docs/**',
+    '**/*.md', '**/*.html', '**/*.htm', '**/*.css', '**/*.pdf', '**/*.doc', '**/*.docx', '**/*.ppt',
+    '**/*.pptx', '**/*.xls', '**/*.xlsx', '**/*.drawio', '**/*.puml', '**/*.mmd', '**/*.svg', '**/*.png',
+    '**/*.jpg', '**/*.jpeg', '**/*.gif', '**/*.postman_collection.json', '**/*.postman_environment.json',
+    '**/*.proto', '**/*.java', '**/*.gradle', '**/*.log', '**/*.exec', '**/test-results/**', '**/reports/**',
+    '**/META-INF/maven/**'
+]
+// sourcesJar and javadocJar are separate artifacts for IDEs, published next to the library and never
+// put on a class path at run time; their sources and HTML are what they are for.
+def documentationJars = ['sourcesJar', 'javadocJar']
+def isRuntimeJar = { Task task -> task instanceof Jar && !(task.name in documentationJars) }
+
+def globToRegex = { String glob ->
+    def regex = new StringBuilder('^')
+    def i = 0
+    while (i < glob.length()) {
+        if (glob.startsWith('**/', i)) { regex << '(?:.*/)?'; i += 3 }
+        else if (glob.startsWith('**', i)) { regex << '.*'; i += 2 }
+        else if (glob.charAt(i) == '*' as char) { regex << '[^/]*'; i++ }
+        else { regex << java.util.regex.Pattern.quote(glob.substring(i, i + 1)); i++ }
+    }
+    java.util.regex.Pattern.compile(regex.append('$').toString())
+}
+def nonRuntimePatterns = nonRuntimeEntries.collect { globToRegex(it) }
+// A class file is never excluded: a package may well be called review, docs or design.
+def isNonRuntimeEntry = { String path ->
+    !path.endsWith('.class') && nonRuntimePatterns.any { it.matcher(path).matches() }
+}
+
+tasks.withType(Jar).configureEach { jarTask ->
+    if (isRuntimeJar(jarTask)) {
+        jarTask.exclude { FileTreeElement element -> !element.directory && isNonRuntimeEntry(element.path) }
+    }
+}
+
+def verifyJarContents = tasks.register('verifyJarContents') {
+    group = 'verification'
+    description = 'Fails when any runtime jar of this module holds documentation, reports, the Claude toolkit or other non-runtime files.'
+    def runtimeJars = tasks.withType(Jar).matching { isRuntimeJar(it) }
+    dependsOn runtimeJars
+    doLast {
+        def problems = []
+        runtimeJars.each { jarTask ->
+            def archive = jarTask.archiveFile.get().asFile
+            if (!archive.exists()) {
+                return
+            }
+            new java.util.zip.ZipFile(archive).withCloseable { zip ->
+                zip.entries().each { entry ->
+                    if (!entry.directory && isNonRuntimeEntry(entry.name)) {
+                        problems << "${archive.name}: ${entry.name}"
+                    }
+                }
+            }
+        }
+        if (!problems.isEmpty()) {
+            throw new GradleException("Jars of ${project.path == ':' ? project.name : project.path} hold files that are not needed to run them " +
+                "(${problems.size()}):\n  " + problems.take(40).join('\n  ') +
+                '\nKeep them out of src/main/resources; jars hold only classes and the resources the code reads.')
+        }
+        logger.lifecycle("verifyJarContents: ${runtimeJars.size()} jar(s) hold only runtime files")
+    }
+}
+
 tasks.named('check') {
-    dependsOn 'jacocoTestCoverageVerification', requireCoverageData, verifyQualityConfig, 'verifyBuildEnvironment'
+    dependsOn 'jacocoTestCoverageVerification', requireCoverageData, verifyQualityConfig, 'verifyBuildEnvironment',
+        verifyJarContents
 }

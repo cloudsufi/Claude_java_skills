@@ -239,6 +239,8 @@ review/*.html
 - `verifyQualityConfig` fails `check` when the repository's copies differ from the canonical ones.
 - The build environment is pinned: Gradle 8.10.2 and a Java 17 toolchain for compiling and running. A build with any other version stops on its first task (`ucp-emulator-server` alone uses Gradle 8.14.3, which Spring Boot 4.1 needs).
 
+Every jar a build makes holds only what runs it: classes, the resources the code reads, service registrations, licences and (for a Spring Boot jar) its runtime libraries. The `.claude` toolkit, review reports, generated pages, documentation, presentation material and source-only files are excluded from every jar except the `-sources` and `-javadoc` ones, and `verifyJarContents`, part of `check`, fails a build whose jar holds any of them.
+
 `connector-jar.gradle` is the one definition of an adapter's deployable jar (`./gradlew connectorJar`). It holds only the module's, ucp-core's and the upi modules' classes, plus third-party libraries GoldenGate does not provide (with their licences) and merged service registrations: never the Connect SDK, Jackson, SLF4J, tests, docs or sample configuration. `verifyConnectorJar`, part of `check`, inspects the built jar and checks with `jdeps` that nothing it needs is missing.
 
 To use them, copy the three files and apply the script:
