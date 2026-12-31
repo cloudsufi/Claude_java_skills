@@ -193,6 +193,18 @@ Reviews a file, package, module, the uncommitted diff, a branch or a pull reques
 
 The command never edits code by hand. It writes the report and the whitelist file, and runs the formatter only when asked.
 
+### Libraries and unused code
+
+By default a module is an *implementor* (an application, service, connector or adapter), and code nobody calls is a finding, public or not. A library or framework is different: its callers are in other repositories. Declare it on a line of its own in that repository's `CLAUDE.md`:
+
+```text
+Module role: library
+```
+
+With several modules, name the one that is a library: `Module role of <module>: library`. Public and protected API is then not reported as unused only because nothing calls it. Everything else is reviewed as strictly as before, including unused private code, commented-out code, and defects in code nobody calls.
+
+Don't declare an application, service, connector or adapter a library, even if it publishes a jar. The review checks the declaration against the code, ignores a wrong one and reports it.
+
 ### The report
 
 Each review writes `review/<project>_<timestamp>.html` at the top of the project, next to `src`, for example `review/order-service_14-03-2026_10-15-02.html` (day first; dashes in the time because Windows does not allow `:` in file names). Design documents and explanation pages use the same timestamp. Open it in any browser.

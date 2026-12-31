@@ -25,9 +25,24 @@ Report each break with the class or method, what will go wrong because of it, an
 - **Parameters.** Two, or at most three. More than that belong in a parameter object (a record or a builder). A boolean flag parameter means the method does two things: split it.
 - **Names say the use case.** Classes and methods are named for what they do in the business, not for how (`calculateAmountDue`, not `process`). A variable is named after its type with its context (`Invoice overdueInvoice`, not `inv`, `obj`, `data` or `temp`).
 - **Shared routines live in one place.** Code repeated inside a class becomes a private method; repeated across a hierarchy, a protected one; repeated across unrelated classes, a utility. Flag the duplicate, and say which of the three fits.
-- **No dead weight.** No dead code, commented-out code, unused parameters or fields, magic numbers or duplicated string literals.
+- **No dead weight.** No dead code, commented-out code, unused parameters or fields, magic numbers or duplicated string literals. For public API that nothing calls, see "Unused code: implementor or library".
 - **Shallow nesting.** Guard clauses and early returns rather than three levels of `if`.
 - **Built to extend.** Where an approach is likely to change (a provider, a format, a protocol, a rule set), it sits behind an interface, so a new implementation replaces it without the callers being rewritten.
+
+## Unused code: implementor or library
+
+The brief states each module's role. **No role in the brief means implementor.** Never work the role out yourself, and never relax the rule because the code looks reusable.
+
+- **Implementor** (an application, a service, a connector, a plugin, an adapter): the full rule. Code that nothing in the reviewed system uses is a finding, public or not. Before reporting a public member, search for reflection, service registrations, configuration, framework annotations and tests, and name what you searched.
+- **Library or framework:** its callers live in other repositories, so "nothing calls it here" is not evidence. Don't report a **public or protected** type or member in the production code as unused, and don't propose deleting or inlining it, only because it has no caller or a single implementation in this repository.
+
+The library role relaxes that one argument and nothing else. In a library, still report:
+
+- unused private and package-private code, unused parameters, fields and local variables, unreachable code and commented-out code;
+- public API that its own documentation, name or package marks as internal, or that is deprecated and past its stated removal date;
+- a public type or member without documentation or without a test, as the missing documentation or test, not as unused;
+- two public ways to do the same thing, and any other smell that can be shown without counting callers;
+- every bug, security, null-safety and concurrency problem in uncalled code, at full priority. An implementor may call it tomorrow.
 
 ## Code smells, missed design patterns and refactoring options
 
@@ -48,7 +63,7 @@ Report each break with the class or method, what will go wrong because of it, an
 | Mutable shared state | Make it immutable, or confine it to one owner |
 | Message chain (`a.b().c().d()`) | Hide the delegate; ask the first object for what you need |
 | Shotgun surgery (one change touches many classes) | Move the scattered behaviour into one class |
-| Speculative generality (an abstraction with one user and no second in sight) | Inline it |
+| Speculative generality (an abstraction with one user and no second in sight; in a library, not for a public extension point) | Inline it |
 
 **Missed design patterns.** Point out where a pattern would remove real complexity that is in the code today.
 
@@ -69,7 +84,7 @@ Report each break with the class or method, what will go wrong because of it, an
 
 **Recommend a pattern only when you can state all four:** the variation point (what actually varies), the pain it causes in the code today, the concrete benefit, and the simpler alternative with the trade-off between them. If a plain method or a small `switch` does the job, say that instead.
 
-**Overengineering is a finding too.** Report it with the simpler shape:
+**Overengineering is a finding too.** Report it with the simpler shape. In a library, the first two don't apply to a public extension point that is documented as one:
 
 - a factory, builder or registry that only ever creates one thing;
 - an interface with one implementation and no real boundary behind it (no test seam, no module edge, no second variant in sight);
@@ -89,7 +104,7 @@ Order them so each is a small, behaviour-preserving step. A refactoring never ri
 
 ## What you are given
 
-The brief names the files, package or module to review, the repo rules that apply, the Java version, and any tool results that matter to your slice. If the brief doesn't name a target, say so and stop.
+The brief names the files, package or module to review, each module's role (implementor unless it says library), the repo rules that apply, the Java version, and any tool results that matter to your slice. If the brief doesn't name a target, say so and stop.
 
 ## Rules
 

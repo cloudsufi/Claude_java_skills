@@ -88,6 +88,7 @@ Other points that are easy to break:
 - **Charts are plain HTML, not a library:** stacked bars are flex rows of buttons, and the heat map is a real table. Every mark is a button with a tooltip and an `aria-label`, each chart has a "Show as a table" view, and a click calls `drill` to filter the findings.
 - **One filter state, one `refresh`.** All views (cards, tab counts, chart dimming, progress) are brought in line by `refresh()`; a new control changes `filt` and calls it.
 - **Explanation diagrams are the template's own SVG,** like the charts: `SeqView` draws the before-and-after sequences and `FlowView` the box-and-arrow diagram, both played step by step through `player`. They are built only when a reader opens "Explain it simply" (open by default for priority 1), so a long report stays fast. The explanation page has its own copy of the sequence drawing; a fix to one usually belongs in both.
+- **The library role relaxes one argument, never a check.** Public API without a caller isn't reported as unused in a module that its `CLAUDE.md` declares a library. The default is implementor, the role is never inferred, and a declaration the code contradicts is a finding. How the role is established is in step 2 of the command; what it changes is in the design reviewer. Widening either weakens the review of every implementor, so don't do it without being asked.
 - **`rule` names must be stable.** The whitelist matches future findings on area, rule, file, class and method, so renaming a rule silently un-whitelists it.
 
 ## The design document
