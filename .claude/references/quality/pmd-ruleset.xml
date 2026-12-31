@@ -131,6 +131,9 @@
   or pmd-java:matchesSig('java.nio.file.Files#createDirectories(_*)')
   or pmd-java:matchesSig('java.nio.file.Files#createTempFile(_*)')
   or pmd-java:matchesSig('java.nio.file.Files#createTempDirectory(_*)')
+  or pmd-java:matchesSig('java.nio.file.Files#createLink(_*)')
+  or pmd-java:matchesSig('java.nio.file.Files#createSymbolicLink(_*)')
+  or pmd-java:matchesSig('java.nio.file.spi.FileSystemProvider#newOutputStream(_*)')
   or pmd-java:matchesSig('java.io.File#createNewFile()')
   or pmd-java:matchesSig('java.io.File#createTempFile(_*)')
   or pmd-java:matchesSig('java.io.File#mkdir()')
@@ -155,11 +158,14 @@
     or pmd-java:typeIs('com.cloudsufi.ucp.api.checkpoint.FileCheckpointStore')
     or pmd-java:typeIs('com.oracle.goldengate.connect.driver.NdjsonFileSink')
   ]
-  or ClassType[pmd-java:typeIs('java.io.PrintStream') or pmd-java:typeIs('java.io.PrintWriter')]
+  or ClassType[pmd-java:typeIs('java.io.PrintStream') or pmd-java:typeIs('java.io.PrintWriter')
+    or pmd-java:typeIs('java.util.Formatter')]
     and ArgumentList/*[1][pmd-java:typeIs('java.io.File') or pmd-java:typeIs('java.lang.String')]
 ]
 |
 //ImportDeclaration[starts-with(@ImportedName, 'com.cloudsufi.ucp.api.trace.')]
+|
+//ClassType[pmd-java:typeIs('java.util.prefs.Preferences')]
         ]]></value>
       </property>
     </properties>
