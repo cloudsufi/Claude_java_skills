@@ -174,6 +174,7 @@ Keep it short; the detail is in the document.
 
 ## Avoid these errors
 
+- A design that stores data on disk on our side: a state file, a cache, a spill file, a trace. Data stays in memory; what must survive a restart belongs to the host or to a database the use case names.
 - Don't draw an aspirational architecture as if it existed. In `as-is`, everything drawn is in the code; in a new design, what is new is marked.
 - Don't produce a tab to fill a list. An empty or generic tab is worse than a skipped one.
 - Don't restate the use case as the design. A design says how, with names, contracts and trade-offs.

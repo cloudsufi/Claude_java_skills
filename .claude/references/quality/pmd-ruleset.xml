@@ -99,6 +99,73 @@
   </rule>
 
 
+  <!-- Custom: no data on disk. Connectors, adapters and services keep every kind
+       of data in memory: records, positions, schemas, caches, traces and
+       diagnostics. The rule flags each way of creating or writing a file, and the
+       file-backed classes ucp-core had until 3.0.0. Reading a file (a properties file, a
+       certificate) is not flagged. No suppression is accepted, in a library
+       either: /code-review reports it as a Blocker. The rule cannot see a log
+       file: record values in a log statement are left to code review. -->
+  <rule name="DataOnDisk"
+        language="java"
+        message="Writes to disk. No data may be stored on disk, for any use case: keep it in memory (RAM)."
+        class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
+    <description>
+      Production code must not create or write files. Hold the data in memory
+      and let the host own whatever has to survive a restart.
+    </description>
+    <priority>1</priority>
+    <properties>
+      <property name="xpath">
+        <value><![CDATA[
+//MethodCall[
+  pmd-java:matchesSig('java.nio.file.Files#write(_*)')
+  or pmd-java:matchesSig('java.nio.file.Files#writeString(_*)')
+  or pmd-java:matchesSig('java.nio.file.Files#newOutputStream(_*)')
+  or pmd-java:matchesSig('java.nio.file.Files#newBufferedWriter(_*)')
+  or pmd-java:matchesSig('java.nio.file.Files#newByteChannel(_*)')
+  or pmd-java:matchesSig('java.nio.file.Files#copy(_*)')
+  or pmd-java:matchesSig('java.nio.file.Files#move(_*)')
+  or pmd-java:matchesSig('java.nio.file.Files#createFile(_*)')
+  or pmd-java:matchesSig('java.nio.file.Files#createDirectory(_*)')
+  or pmd-java:matchesSig('java.nio.file.Files#createDirectories(_*)')
+  or pmd-java:matchesSig('java.nio.file.Files#createTempFile(_*)')
+  or pmd-java:matchesSig('java.nio.file.Files#createTempDirectory(_*)')
+  or pmd-java:matchesSig('java.io.File#createNewFile()')
+  or pmd-java:matchesSig('java.io.File#createTempFile(_*)')
+  or pmd-java:matchesSig('java.io.File#mkdir()')
+  or pmd-java:matchesSig('java.io.File#mkdirs()')
+  or pmd-java:matchesSig('java.nio.channels.FileChannel#open(_*)')
+  or pmd-java:matchesSig('java.nio.channels.AsynchronousFileChannel#open(_*)')
+  or pmd-java:matchesSig('java.net.http.HttpResponse$BodyHandlers#ofFile(_*)')
+  or pmd-java:matchesSig('java.net.http.HttpResponse$BodyHandlers#ofFileDownload(_*)')
+  or pmd-java:matchesSig('java.net.http.HttpResponse$BodySubscribers#ofFile(_*)')
+  or pmd-java:matchesSig('com.cloudsufi.ucp.api.store.StoreDocuments#open(_*)')
+  or pmd-java:matchesSig('com.cloudsufi.ucp.api.store.StoreDocuments#openExisting(_*)')
+  or pmd-java:matchesSig('com.cloudsufi.ucp.api.store.AtomicFiles#write(_*)')
+]
+|
+//ConstructorCall[
+  ClassType[
+    pmd-java:typeIs('java.io.FileOutputStream')
+    or pmd-java:typeIs('java.io.FileWriter')
+    or pmd-java:typeIs('java.io.RandomAccessFile')
+    or pmd-java:typeIs('java.util.logging.FileHandler')
+    or pmd-java:typeIs('com.cloudsufi.ucp.api.store.FileStateStore')
+    or pmd-java:typeIs('com.cloudsufi.ucp.api.checkpoint.FileCheckpointStore')
+    or pmd-java:typeIs('com.oracle.goldengate.connect.driver.NdjsonFileSink')
+  ]
+  or ClassType[pmd-java:typeIs('java.io.PrintStream') or pmd-java:typeIs('java.io.PrintWriter')]
+    and ArgumentList/*[1][pmd-java:typeIs('java.io.File') or pmd-java:typeIs('java.lang.String')]
+]
+|
+//ImportDeclaration[starts-with(@ImportedName, 'com.cloudsufi.ucp.api.trace.')]
+        ]]></value>
+      </property>
+    </properties>
+  </rule>
+
+
   <!-- Design: keep, but relax the metrics/style opinions that fight a framework API. -->
   <rule ref="category/java/design.xml">
     <exclude name="LawOfDemeter"/>

@@ -195,6 +195,15 @@ Name for the use case, so the code reads as a description of what it does.
 - After catching `InterruptedException`, call `Thread.currentThread().interrupt()` and stop.
 - Every blocking call has a timeout or a reachable stop signal. Queues and buffers are bounded.
 
+### No data on disk
+
+- Production code never writes data to disk, for any use case: no state, cache, schema, spill or
+  temporary file, no wire trace, no record dump, and no setting that turns one on. Hold the data in
+  memory, with a limit; what must survive a restart belongs to the host.
+- Do not use or write a file-backed store, in a library either, and do not suppress the PMD rule
+  `DataOnDisk`.
+- When you meet code that does it, say so first and propose its removal. Never extend it.
+
 ### Security
 
 - Bound parameters for queries, or escape and allow-list every interpolated name. Never
@@ -218,13 +227,13 @@ Name for the use case, so the code reads as a description of what it does.
 
 ### Code that moves data between systems or stores a position
 
-- Hand over, then record: persist a position, offset or checkpoint only after the data it covers
+- Hand over, then record: advance a position, offset or checkpoint only after the data it covers
   is delivered. Order two writes so a failure in between causes a repeat, never a loss.
 - A cursor means one thing. Null or empty must not mean both "nothing yet" and "finished".
   Accept only a cursor this code could have issued.
 - Page by key or token, never by offset over data that changes.
-- A record emitted again after a restart is identical to the first. Derive every field from
-  persisted data, not the clock or current configuration.
+- A record emitted again after a restart is identical to the first. Derive every field from the
+  source and the position the host hands back, not the clock or current configuration.
 - Omit a field the source did not send rather than writing a null.
 
 ## 5. Javadoc and comments

@@ -18,10 +18,35 @@ Act as an application security reviewer. The brief says whether this is a quick 
 - **SSRF and path traversal.** Configured base URLs are validated: `https` and an allowed host, with no blind redirects to other hosts. File paths are canonicalised and checked to stay under the intended base directory.
 - **TLS.** Certificate and hostname verification are never disabled: no trust-all `TrustManager`, no `HostnameVerifier` that always returns true.
 - **Crypto.** JDK only, strong algorithms, `SecureRandom`. AES-GCM with a fresh 12-byte IV per message. Never ECB, never a reused IV, never home-grown crypto, never MD5 or SHA-1 for security.
-- **Data at rest.** Persisted data (buffers, caches, spill files) that is sensitive is encrypted, with the keys stored apart from the data.
-- **Logging and diagnostics.** Headers whose names contain `auth`, `token`, `secret`, `key`, `password`, `cookie` or `credential` are redacted. Wire traces stay off by default.
+- **No data on disk.** Checked in every pass, quick or full: see "No data on disk" below.
+- **Logging.** Headers whose names contain `auth`, `token`, `secret`, `key`, `password`, `cookie` or `credential` are redacted wherever a request or response is logged. A log usually ends up in a file, so no record, payload or field value is logged at any level: names, counts, sizes and positions are enough.
 - **Dependencies.** No known-vulnerable versions: run a scan or check the advisories. Keep the dependency surface minimal.
 - **Error handling.** Fail closed. Don't leak stack traces or internals to callers.
+
+### No data on disk
+
+Production code keeps every kind of data in memory. Nothing is written to disk, whatever the use case: not records, positions, checkpoints, schemas, caches, object lists, delete maps, spill files or temporary files, and not for diagnostics either. Encrypting it, encoding it, deleting it later or switching it off by default doesn't make it acceptable. Whatever has to survive a restart belongs to the host that calls the code.
+
+Search the production sources for each of these, and follow every hit to what it writes:
+
+- `Files.write*`, `newOutputStream`, `newBufferedWriter`, `copy`, `move`, `create*`; `FileOutputStream`, `FileWriter`, `RandomAccessFile`, `FileChannel`; `File.mkdir*` and `createNewFile`; a `PrintStream` or `PrintWriter` on a file; `BodyHandlers.ofFile`;
+- embedded databases, `Preferences`, memory-mapped files, and libraries told to use a cache, trace, spill or temp directory;
+- file-backed classes of an in-house library, such as a file state store or file checkpoint store;
+- **wire traces and record dumps:** anything that writes requests, responses or records to a file, for example a `WireTrace` or a trail log;
+- the configuration key, system property or launcher option that turns any of them on. It goes with the code.
+
+| What you find | Rule | Priority |
+| --- | --- | --- |
+| Data written to disk, in every run or behind a setting, a launcher option or a fallback | `data-on-disk` | 1 |
+| A wire trace or record dump, whoever provides the class, even when it is off by default | `wire-trace` | 1 |
+| `@SuppressWarnings("PMD.DataOnDisk")`, or the rule excluded or changed for the project | `data-on-disk-suppressed` | 1 |
+| A record, payload or field value in a log statement, at any level | `record-data-in-log` | 2 |
+| Code, configuration or documentation left over from storing data on disk that nothing uses any more | `data-on-disk-leftover` | 3 |
+
+- **The fix is to remove it or hold the data in memory with a limit,** never to encrypt, mask, relocate or document it.
+- **Not a finding:** reading a file (a properties file, a certificate); what the build writes under `build/`; test code writing to a temporary directory; writing to standard output.
+- **A library gets no exception.** A class that writes files for its implementors is a Blocker in the library, and each use of one is a Blocker in the implementor.
+- **Nothing excuses it.** A comment, a README or a `CLAUDE.md` that explains why the data is on disk is part of the finding.
 
 Put the OWASP category, what an attacker needs first, and the exploit scenario in `why`, and the preventing control in `note`. List controls that are already sound under `good`.
 

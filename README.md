@@ -193,6 +193,14 @@ Reviews a file, package, module, the uncommitted diff, a branch or a pull reques
 
 The command never edits code by hand. It writes the report and the whitelist file, and runs the formatter only when asked.
 
+### No data on disk
+
+Every review, full or focused, looks for data written to disk: state files, caches, schemas, spill and temporary files, wire traces and record dumps, also when a setting has to turn them on. Each one is a Blocker, listed before everything else, and can't be put on the whitelist. The fix is to remove it or keep the data in memory. Record values in log statements are a Major finding, because logs end up in files.
+
+The build stops it too: the shared PMD ruleset has the rule `DataOnDisk`, so `./gradlew check` fails on production code that creates or writes a file. Reading a file is fine. No suppression is accepted, in a library either.
+
+`ucp-emulator-server` is not reviewed: it simulates a source for tests and is never deployed.
+
 ### Libraries and unused code
 
 By default a module is an *implementor* (an application, service, connector or adapter), and code nobody calls is a finding, public or not. A library or framework is different: its callers are in other repositories. Declare it on a line of its own in that repository's `CLAUDE.md`:
