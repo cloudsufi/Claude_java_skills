@@ -9,7 +9,7 @@ This repository holds a `.claude` folder that is copied into Java projects: two 
 | `.claude/skills/java-coding/SKILL.md` | Clean-code rules for writing Java | By Claude on its own, from the `description` |
 | `.claude/skills/keep-docs-current/SKILL.md` | Keeps `CLAUDE.md`, `README.md`, API docs and Javadoc in step with every commit or push | By Claude on its own, before a commit, push or pull request; referred to by `java-coding` and `/commit-msg` |
 | `.claude/commands/commit-msg.md` | `/commit-msg` | Only when typed |
-| `.claude/commands/code-review.md` | `/code-review`: orchestration, gates, validation, whitelist, output | Only when typed |
+| `.claude/commands/code-review.md` | `/code-review`: orchestration, gates, validation, output | Only when typed |
 | `.claude/commands/java-design.md` | `/java-design`: use case to design document | Only when typed |
 | `.claude/commands/explain-project.md` | `/explain-project`: the existing codebase as an interactive explanation page | Only when typed |
 | `.claude/agents/java-*-reviewer.md` | The seven review checklists | Started by `/code-review` |
@@ -76,7 +76,6 @@ disable-model-invocation: true
 | The `explain` object: `plain`, `analogy`, `impact`, `terms`, `reproduce`, `expected`, `actual`, `reproduceCode`, `problem`, `fix`, `diagram`, `plan`, and how much each priority needs | `references/finding-explanations.md` only; the command and agents point to it, and `explainPanel`, `SeqView` and `FlowView` in the template draw it |
 | Priorities 1 to 4, and the scoring (25, 10, 3 and 1 points; capped at 59 with a priority 1 finding) | `PENALTY` and `overallScore` in the template, described in the command |
 | Tracking tag `<PROJECT>-<epoch milliseconds>` | "Tracking tags" in the command; the template only displays `id` |
-| Whitelist entry fields and matching | Step 6 of the command |
 
 Other points that are easy to break:
 
@@ -89,9 +88,11 @@ Other points that are easy to break:
 - **One filter state, one `refresh`.** All views (cards, tab counts, chart dimming, progress) are brought in line by `refresh()`; a new control changes `filt` and calls it.
 - **Explanation diagrams are the template's own SVG,** like the charts: `SeqView` draws the before-and-after sequences and `FlowView` the box-and-arrow diagram, both played step by step through `player`. They are built only when a reader opens "Explain it simply" (open by default for priority 1), so a long report stays fast. The explanation page has its own copy of the sequence drawing; a fix to one usually belongs in both.
 - **The library role relaxes one argument, never a check.** Public API without a caller isn't reported as unused in a module that its `CLAUDE.md` declares a library. The default is implementor, the role is never inferred, and a declaration the code contradicts is a finding. How the role is established is in step 2 of the command; what it changes is in the design reviewer. Widening either weakens the review of every implementor, so don't do it without being asked.
-- **No data on disk is stated once,** in the security reviewer; the command says that every review checks it, that it is never lowered or whitelisted, and how the PMD rule `DataOnDisk` is reported. The skill has the coding side. There is no exception, not even for a library.
+- **No data on disk is stated once,** in the security reviewer; the command says that every review checks it, that it is never lowered, and how the PMD rule `DataOnDisk` is reported. The skill has the coding side. There is no exception, not even for a library.
+- **The reviewers and the coding skill say the same thing from two sides.** A new check in a reviewer needs its rule in `java-coding`, so new code avoids the finding.
 - **`ucp-emulator-server` is outside code review.** Stated in step 1 of the command; it is the only exempt repository.
-- **`rule` names must be stable.** The whitelist matches future findings on area, rule, file, class and method, so renaming a rule silently un-whitelists it.
+- **`/code-review` is stateless and accepts no excuse.** No whitelist, no comparison with earlier reports, no "optional" finding: every finding is fixed or proven wrong. Don't add a way to keep, hide or waive one. Reports go to `/review/`, which git ignores.
+- **`rule` names must be stable,** so that the same problem has the same name in every report.
 
 ## The design document
 

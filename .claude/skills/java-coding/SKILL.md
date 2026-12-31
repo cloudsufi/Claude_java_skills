@@ -55,6 +55,22 @@ shared module that others depend on).
 **Scope.** Make the smallest change that solves the problem. No drive-by refactors, renames or
 reformatting of code the task did not touch.
 
+**Removing code.** Look at what goes with it. A test that guards behaviour which stays moves to
+where that behaviour lives now. Then search the whole repository, build file and error messages
+included, for text that still describes what is gone.
+
+**Packages.** Dependencies between packages point one way; two that import each other are one
+package in disguise. A type many packages share, such as an enum, gets a small package that imports
+nothing. Types used only inside a package are package-private.
+
+**Public API of a library.** What is released is permanent, so publish as little as works.
+
+- Adding is safe: a new method, an overload, a `default` method. Removing, renaming, moving, a new
+  abstract method, another return type or a reordered record breaks callers and needs a new major
+  version with a migration note.
+- Another default, order, exception or null rule breaks callers without a compile error. Say so in
+  the migration note, and pin the old behaviour with a test where it stays.
+
 **Classes.** One responsibility each, stated in a sentence with no "and". `final` unless built
 for extension. Reuse by composition; extend only a class designed for it. Collaborators,
 including the clock and randomness, arrive through the constructor. No static mutable state.
@@ -176,11 +192,20 @@ Name for the use case, so the code reads as a description of what it does.
 - A closed set is a sealed interface or enum handled by a `switch` expression with no `default`,
   so a new case fails to compile. A `switch` statement over an enum ends in
   `default -> throw new IllegalStateException(...)`.
-- `equals` and `hashCode` together, or neither.
+- `equals` and `hashCode` together, or neither, over fields that never change while the object is in
+  a set or map.
+- Hand out copies of mutable content, trees and arrays included, or say that it must not be changed.
+- Don't change a collection while iterating over it (`removeIf`), and don't rely on the order of a
+  `HashMap` or on a collected list being mutable. `Collectors.toMap` needs a merge function where
+  keys can repeat. Look-ups in a loop use a set or map, not `list.contains`.
 
 ### Errors
 
-- Fail fast and name the thing: the key, the value received, the object, the step.
+- Fail fast and name the thing: the key, the value received, the object, the step. Leave the value
+  out when it is secret, or unchecked text from outside that could forge a log line.
+- Validate everything before changing anything, so a refused call leaves no half-done state.
+- Handle an exception once: log it or pass it on, not both. Check return values that report failure
+  (`offer`, `tryLock`, `await`, `delete`).
 - Keep the cause when wrapping. Never swallow; a deliberate swallow has a comment saying why it
   is safe, and returns or logs something.
 - Reject unknown input (mode, enum value, token, response shape); never fall through to a
@@ -194,6 +219,15 @@ Name for the use case, so the code reads as a description of what it does.
   check-then-act on shared state.
 - After catching `InterruptedException`, call `Thread.currentThread().interrupt()` and stop.
 - Every blocking call has a timeout or a reachable stop signal. Queues and buffers are bounded.
+- **Record the result, then signal.** Whoever is woken may ask for it at once.
+- Know the lock that protects each shared field, and write it beside the field. A state change that
+  depends on the current state is one atomic step. A flag polled by another thread is `volatile`.
+- `wait` and `await` sit in a loop that rechecks the condition, and every change that can make it
+  true signals, failure and close included. `unlock()` is in a `finally`.
+- Undo what was registered when the next step fails, such as a thread that cannot start.
+- No thread started, listener registered or callback made from a constructor.
+- Before calling it done, walk through both orders of any two operations that can overlap, above all
+  `close` against everything else.
 
 ### No data on disk
 
@@ -210,7 +244,10 @@ Name for the use case, so the code reads as a description of what it does.
   concatenate untrusted input into a query, shell command or file path.
 - Untrusted XML is parsed with external entities disabled. No native Java deserialization of
   untrusted data. Never disable TLS verification.
-- Crypto from the JDK or a standard library only; `SecureRandom` for anything secret.
+- Crypto from the JDK or a standard library only; `SecureRandom` for anything secret. Compare tokens
+  and digests with `MessageDigest.isEqual`.
+- Cap sizes, counts and depths that come from outside, and run no regular expression with nested
+  repetition on such text.
 - No hard-coded secrets, hosts or absolute paths, and no default for credentials or endpoints.
 - Never log credentials, tokens, keys or personal or business data; log identifiers and counts.
 
@@ -222,6 +259,10 @@ Name for the use case, so the code reads as a description of what it does.
   Remove the key when its last reader goes.
 - Normalise instants to UTC before rendering or persisting; output must not depend on the JVM's
   default zone or locale.
+- `getBytes`, `new String` and readers name their charset; `toLowerCase` and `String.format` on keys or
+  codes use `Locale.ROOT`.
+- Never narrow a number silently: `Math.toIntExact` and `Math.addExact`, not a cast. Compute in
+  `long` before multiplying. Elapsed time and deadlines use `System.nanoTime()`.
 - Exact decimals such as money are `BigDecimal` built from text with an explicit scale, never
   through `double`.
 
@@ -297,7 +338,9 @@ gate green by suppressing, excluding, lowering a threshold or editing a ruleset.
    Suppress only a real false positive, at the narrowest scope, naming the rule and the reason,
    in the form the project already uses.
 3. **JaCoCo.** New and changed code is covered by tests in the same change, including null,
-   empty, boundary and error paths, and a bug fix has a test that failed before it. Run the
+   empty, boundary and error paths, and a bug fix has a test that failed before it. For every
+   important test, break the line it guards and see it fail. Tests of threads line them up with a
+   latch, and every wait has a time limit. Run the
    coverage verification task and stay at or above the project's threshold.
 4. **Full build.** `./gradlew build` or `./mvnw verify`, scoped to the module in a multi-module
    project, with no new compiler warnings.

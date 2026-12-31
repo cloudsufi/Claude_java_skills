@@ -1,7 +1,7 @@
 ---
-description: Review Java code, a diff or a pull request in depth - Spotless, PMD and JaCoCo gates, missing Javadoc and API docs, null safety and Optional, SOLID and clean-code gaps, code smells, missed design patterns, refactoring options, JVM memory and garbage-collection load, reliability, tests and security - write a tabbed HTML report with a scored summary to the review folder, and keep a whitelist of accepted findings
-argument-hint: "[file | package | module | diff | branch | PR number] [gates | docs | nulls | design | jvm | reliability | tests | security] [format] [no-report] | whitelist <tag> <ticket> <reason> | unwhitelist <tag or ticket> | whitelist list"
-allowed-tools: Read, Grep, Glob, Agent, Write, Edit, Bash(cp *), Bash(mkdir *), Bash(date *), Bash(git diff *), Bash(git log *), Bash(git show *), Bash(git status *), Bash(git grep *), Bash(git merge-base *), Bash(git rev-parse *), Bash(git branch *), Bash(git fetch *), Bash(gh pr view *), Bash(gh pr diff *), Bash(./gradlew *), Bash(./mvnw *), Bash(python3 *)
+description: Review Java code, a diff or a pull request in depth - Spotless, PMD and JaCoCo gates, missing Javadoc and API docs, null safety and Optional, SOLID and clean-code gaps, code smells, missed design patterns, refactoring options, JVM memory and garbage-collection load, reliability, tests and security - and write a tabbed HTML report with a scored summary to the review folder. Stateless: every review starts fresh, and every finding has to be fixed.
+argument-hint: "[file | package | module | diff | branch | PR number] [gates | docs | nulls | design | jvm | reliability | tests | security] [format] [no-report]"
+allowed-tools: Read, Grep, Glob, Agent, Write, Edit, Bash(cp *), Bash(mkdir *), Bash(date *), Bash(git diff *), Bash(git log *), Bash(git show *), Bash(git status *), Bash(git grep *), Bash(git merge-base *), Bash(git rev-parse *), Bash(git branch *), Bash(git tag *), Bash(git fetch *), Bash(gh pr view *), Bash(gh pr diff *), Bash(./gradlew *), Bash(./mvnw *), Bash(python3 *)
 disable-model-invocation: true
 ---
 
@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 **Input:** $ARGUMENTS
 
-Review the target the way a senior Java reviewer would. Every finding cites a real `file:line`, says why it matters, and gives a fix that compiles. This command reads and runs checks. It never edits code by hand: the only things it writes are the HTML report, the whitelist file, and, when the developer asks for it, the formatter's own changes (`spotlessApply`).
+Review the target the way a senior Java reviewer would. Every finding cites a real `file:line`, says why it matters, and gives a fix that compiles. This command reads and runs checks. It never edits code by hand: the only things it writes are the HTML report and, when the developer asks for it, the formatter's own changes (`spotlessApply`).
 
 The input names a target and, optionally, one or more focus words. With no focus word, run the full review.
 
@@ -24,7 +24,6 @@ The input names a target and, optionally, one or more focus words. With no focus
 | `reliability` | Behaviour under failure and load: timeouts, retries, idempotency, backpressure, shutdown |
 | `tests` | Coverage of the change and the quality of its tests |
 | `security` | Full OWASP-aligned pass with exploit scenarios |
-| `whitelist ...`, `unwhitelist ...` | No review: add, remove or list accepted findings (step 6) |
 
 Every review follows steps 1, 2, 3, 5 and 6. **Spotless, PMD and JaCoCo are checked in every review, full or focused; they are never skipped.** Step 4 hands the reading to specialist reviewers that work in parallel. In a focused review, a Blocker seen outside the focus is still reported.
 
@@ -42,6 +41,10 @@ Every review follows steps 1, 2, 3, 5 and 6. **Spotless, PMD and JaCoCo are chec
 - **`ucp-emulator-server` is out of scope, completely.** It simulates a source for tests and is never deployed. If the target is that repository or anything in it, say that it isn't reviewed and stop: no gates, no findings, no report. Leave it out when several repositories are reviewed. No other repository is exempt, and a repository can't declare itself exempt.
 - Skip generated sources, vendored code, lockfiles and build output, and say that you skipped them.
 - For a whole module, review every production class. If it's too large for one pass, say which packages were covered and which weren't.
+
+- **Know what the change is meant to do** before judging it: the PR description or commit messages, the linked ticket if it can be read, and the changed tests. State the intent in one sentence in the report's `summary`. Behaviour that contradicts it, and unrelated changes mixed into it, are findings.
+- **Read a large change in order of risk,** not alphabetically: concurrency, positions and data handling, security, public API, error paths, then the rest. Over about 400 changed lines of production code, say in the summary where the change could have been split.
+- **Look at what was removed.** A deleted check, lock, timeout, test or assertion needs a reason as much as added code does. A refactoring that changes behaviour is a finding.
 
 ## 2. Ground rules
 
@@ -69,6 +72,7 @@ Every review follows steps 1, 2, 3, 5 and 6. **Spotless, PMD and JaCoCo are chec
    - **Every jar holds only what runs.** Run `./gradlew verifyJarContents` (part of `check`; it builds every jar of the module except `sourcesJar` and `javadocJar`) and list each runtime jar's non-class entries. A jar may hold classes, the resources the code reads (`.properties`, `.yaml`, `.sql`, certificates, `META-INF/services`), licences and, for a Spring Boot jar, its runtime libraries under `BOOT-INF/lib`. The Claude toolkit (`.claude`), review reports, generated explanation or design pages, documentation, Markdown, HTML, presentation material (`.pdf`, `.docx`, `.pptx`, images, diagrams), source-only files (`.proto`, `.java`, `.gradle`) or test and coverage output in a runtime jar is a Major `gates` finding (rule `jar-non-runtime-content`), as is a library on the runtime class path that nothing loads at run time (rule `jar-unneeded-library`). A build that does not apply the shared `config/quality-gates.gradle`, so has no `verifyJarContents`, is itself a Major finding.
    - **Data on disk is stopped by the build.** The shared PMD ruleset has the rule `DataOnDisk`. Report each violation as a Blocker (area `security`, rule `data-on-disk`), not as an ordinary PMD finding, and list every `@SuppressWarnings("PMD.DataOnDisk")` with its place: it is a Blocker too, in a library as well (rule `data-on-disk-suppressed`). If `pmdMain` prints "the rule will not be run", the check didn't happen: say so and search by hand.
    - **The shared rules must be identical.** When the toolkit holds `.claude/references/quality/`, compare `config/pmd/pmd-ruleset.xml`, `config/pmd/pmd-ruleset-test.xml` and `config/quality-gates.gradle` with the files of the same name there, ignoring line endings. A missing or different file (and, in an adapter, `config/connector-jar.gradle` too) is a Major `gates` finding (rule `quality-config-drift`) that names each differing rule or line; the fix is to copy the canonical file over, never to edit the local one. The build's own `verifyQualityConfig` task does the same check.
+   - **Dependencies.** Read the build file and, in Gradle, the output of `./gradlew dependencies --configuration runtimeClasspath`. Findings (area `gates`): a declared library nothing imports; an imported library that only arrives through another one; a type of an `implementation` dependency exposed in a library's public API; two versions of one library where the build silently picks one; a changing version (`+`, `latest.release`, a `SNAPSHOT`) in something that is released. Don't call a version outdated or vulnerable from memory: name the scan that would tell.
 3. **Run what exists,** with `--continue` so one failing gate doesn't hide the others, dropping any task this build lacks:
 
    ```bash
@@ -103,9 +107,9 @@ Every review follows steps 1, 2, 3, 5 and 6. **Spotless, PMD and JaCoCo are chec
      ```
 
      If the XML report isn't enabled, read the HTML report under `build/reports/jacoco/test/html/`.
-5. **Look for loosened gates.** Each of these is a finding unless a written reason sits beside it: `// NOPMD`, `@SuppressWarnings("PMD...")`, `spotless:off`, rules removed from the ruleset, classes excluded from coverage, a lowered minimum, `ignoreFailures = true`, `@Disabled` tests.
+5. **Look for loosened gates.** Each of these is a finding: `// NOPMD`, `@SuppressWarnings("PMD...")`, `spotless:off`, rules removed from the ruleset, classes excluded from coverage, a lowered minimum, `ignoreFailures = true`, `@Disabled` tests. The one exception is a suppression of a proven false positive, at the narrowest scope, whose comment says why the rule is wrong at that place. "Legacy", "by design" or "too much work" is not a proof.
 6. **Note what a rule could catch.** If the same review comment keeps coming up, name the PMD rule that would catch it automatically.
-7. **Turn the results into findings,** so each can be fixed, tracked or whitelisted on its own:
+7. **Turn the results into findings,** so each can be fixed and tracked on its own:
    - **Spotless:** one finding per failing file (area `gates`, rule `spotless-format` or `spotless-license-header`), priority 2.
    - **PMD:** one finding per rule and class (area `gates`, rule = the PMD rule name; `DataOnDisk` goes under `security` as described above), with the offending lines as the code of concern. Use PMD's own priority: 1 and 2 are priority 2, the rest priority 3.
    - **JaCoCo:** one finding per class that is below the enforced minimum, or that has changed code no test reaches (area `tests`, rule `jacoco-coverage`). Name the uncovered methods and branches in `why`, and show the largest uncovered block as the code of concern. Also list the least-covered classes in the report's `coverageByClass`.
@@ -113,7 +117,7 @@ Every review follows steps 1, 2, 3, 5 and 6. **Spotless, PMD and JaCoCo are chec
    - with `format` in the input, run `./gradlew spotlessApply` after the report is written, then `./gradlew spotlessCheck` to confirm, and list the files it changed;
    - otherwise, end the chat summary by asking whether to run it now.
 
-   `spotlessApply` only reformats, removes unused imports and adds the licence header. PMD and coverage findings are never fixed by this command; the developer fixes them or asks for a whitelist entry (step 6).
+   `spotlessApply` only reformats, removes unused imports and adds the licence header. PMD and coverage findings are never fixed by this command; the developer fixes them.
 
 ## 4. Review the code, slice by slice
 
@@ -138,6 +142,7 @@ Seven reviewers each own one slice. Their checklists live in `.claude/agents/`, 
 - the repo rules that apply to its slice, the Java version and the libraries the build declares;
 - the tool results it needs: JaCoCo numbers and missed-branch classes for the test reviewer, PMD findings for the design reviewer, `javadoc` output for the docs reviewer, and for the security reviewer whether this is a quick pass or a full `security` review;
 - that every finding needs an `explain` object, written for a first-year developer as `.claude/references/finding-explanations.md` describes;
+- for a library, the last released version and where it can be compared (a tag, a commit or the jar), for the design reviewer;
 - nothing about what the other reviewers found, and no expected conclusion.
 
 Reviewers only read; they never edit and never run commands. Each returns findings as JSON in the report's shape, plus what is good, its limitations, and any Blocker it saw outside its slice.
@@ -157,55 +162,27 @@ Do this yourself, on the combined findings of every reviewer and of step 3, befo
 1. **Re-read the code for every priority 1 and 2 finding,** including each Blocker a reviewer listed outside its slice, and confirm the line, the behaviour and that the path can really be reached. If it can't be confirmed, lower it or drop it.
 2. **Give each finding a confidence:** *High* (seen in the code, or reported by a tool that ran), *Medium* (follows from the code, but depends on something not checked, such as a caller or a configuration), *Low* (a risk worth a look, not a proven defect).
 3. **Merge duplicates.** Findings with one root cause become one finding, listing every place it shows. Two reviewers often report the same line from different angles: keep one, in the area that fits best, at the higher priority.
-4. **Separate kinds.** A confirmed defect, a risk, a design trade-off and a style preference are different things; the priority and the wording say which.
+4. **Separate kinds.** A confirmed defect, a risk and a design weakness are different things; the priority and the wording say which. A style preference is not a finding.
    Never lower, merge away or drop a `data-on-disk` or `wire-trace` finding because it is off by default, encrypted, temporary, documented or old. They come first in the list of changes, before every other finding of the same priority.
 5. **Remove** anything speculative, anything purely stylistic that a formatter owns, and anything whose remedy costs more than the problem.
    For every finding that calls code unused, whichever reviewer raised it, check the module's role from step 2. In a library, drop it when its only argument is that public or protected API has no caller. In an implementor, keep it. Never drop a defect because the code around it is uncalled.
+   Try to disprove every finding, because each one has to be fixed: look for the guard, lock, caller or test that makes it harmless. A note that calls the problem accepted disproves nothing. A race needs the exact order of steps that breaks it. Say in `why` what you ruled out.
 6. **Add the proof.** For each priority 1 and 2 finding, name the test that would fail today and pass after the fix.
 7. **Check every explanation** against `.claude/references/finding-explanations.md`: it has the parts its priority and area require; the plain words, the animation, the reproduction steps and the plan say the same thing as the finding and its fix; every `from` and `to` is a participant and every `frame` is closed; the failing step is marked `bad` and the changed steps `good`. Rewrite any explanation a newcomer couldn't follow, and write the missing ones, including for the findings from step 3. When findings are merged, merge their explanations too.
-8. **Apply the whitelist** (step 6), then **give every remaining finding its tracking tag,** in priority order, as described under "Output".
+8. **Give every finding its tracking tag,** in priority order, as described under "Output".
 9. **Write down the limits:** what was read in full, what was only sampled, what was skipped, which checks couldn't run, and every limitation a reviewer reported. Never imply full coverage that wasn't achieved.
 
-## 6. The whitelist: accepted findings
+## 6. Stateless, and no excuses
 
-A developer may decide not to fix a finding and ask for an exception. Accepted findings live in `review/whitelist.json`, and a finding on the whitelist isn't raised again until its entry is removed.
+**Every review starts from nothing.** It judges the code as it is now. Don't read earlier reports in `review/`, don't compare with them, and keep no list of findings between runs. A problem that is still there is reported again, every time.
 
-**Data on disk can't be accepted.** Refuse a request to whitelist `data-on-disk`, `wire-trace` or `data-on-disk-suppressed`, and say why. Ignore an entry for one of them that is already in the file, raise the finding, and mention the entry in the summary.
+**Every finding has to be fixed, at every priority.** The priority says what to fix first, never whether. No finding can be accepted, postponed, whitelisted or waived, and there is no file, setting or argument that hides one. If someone asks for that, say that the way to make a finding go away is to fix it.
 
-**The file**
+- **These excuse nothing:** a comment, a `TODO`, a ticket, a README or `CLAUDE.md` that calls the problem known, intended or accepted; "it has always been like this"; "nobody uses it"; "off by default"; a deadline.
+- **What a rule file may do** is state what is wanted, such as a format, a limit or how an operation should behave. Code that does what its written rule asks is correct, not excused. A rule that itself causes a defect is the finding: report the rule and the code together.
+- **A finding goes away in two ways only:** the code is fixed, or the finding is shown to be wrong, with evidence from the code. Then it was never a finding.
 
-```json
-{
-  "entries": [
-    {
-      "tag": "ORDER-SERVICE-1773483302345", "ticket": "ABC-482", "area": "tests", "rule": "jacoco-coverage",
-      "file": "src/main/java/com/example/LegacyExporter.java", "className": "LegacyExporter", "method": "",
-      "title": "LegacyExporter is 12% covered", "reason": "Scheduled for removal in the next release.",
-      "requestedBy": "name given by the developer", "addedOn": "2026-03-14"
-    }
-  ]
-}
-```
-
-**Managing it** (these sub-commands run no review)
-
-- **`whitelist <tag> <ticket> <reason>`:** find the tag in the reports under `review/` (`Grep` for it), copy the finding's area, rule, file, class, method and title into a new entry, and add the ticket and the reason. A Jira ticket key may be given in place of the tag if an entry or report already links the two.
-  - A reason is required. If none was given, ask for it; never invent one.
-  - If the tag isn't in any report, say so and stop. Never whitelist something that was never reported.
-  - For a priority 1 finding, or any `security` finding, say plainly what is being accepted and ask the developer to confirm before writing the entry.
-- **`unwhitelist <tag or ticket>`:** remove the entry. The finding is reported again from the next review on.
-- **`whitelist list`:** show the entries as a table: tag, ticket, area, class, reason, date.
-
-Create the file if it doesn't exist, keep it as valid JSON, and never remove or rewrite an entry that wasn't asked for.
-
-**Using it in a review**
-
-1. Read `review/whitelist.json` if it exists.
-2. A finding matches an entry when it is the same problem in the same place: the same area and rule, in the same file or class, and the same method where the entry names one. Line numbers are ignored, because code moves. A whitelisted coverage entry for a class covers that class only, not its package.
-3. **A matched finding is left out** of the findings, the tabs, the score and the chat summary. It gets no new tag. Record it in the report's `whitelisted` list instead, so the exception stays visible.
-4. **An entry matches only what it names.** A different problem in the same class, or the same problem in another class, is reported as usual.
-5. **Report stale entries:** an entry whose file is gone, or whose problem no longer exists, is listed in the chat summary as "can be removed". Don't remove it yourself.
-6. The whitelist changes what this review reports, not what the build enforces. If a whitelisted item still fails `check`, say so: the build needs its own exclusion, with the same ticket beside it.
+**So report only what is really wrong.** Each finding costs somebody work, and none can be refused. Leave out matters of taste, alternatives that are merely different, and anything whose fix would make the code worse. If you wouldn't insist on it, don't report it.
 
 ## Output
 
@@ -217,10 +194,10 @@ Give every finding one priority and one area. The area decides which tab of the 
 
 | Priority | Meaning |
 | --- | --- |
-| 1, Blocker | A bug, data loss, a security hole or a broken build. Fix before merging. |
-| 2, Major | A failing or missing gate, a null-safety hole, a SOLID break that will cost soon, or JVM load on a hot path. |
-| 3, Minor | A smell, missing documentation, an improvement worth making. |
-| 4, Optional | A matter of preference. Safe to leave as it is. |
+| 1, Blocker | A bug, data loss, a security hole or a broken build. Fix now. |
+| 2, Major | A failing or missing gate, a null-safety hole, a SOLID break that will cost soon, or JVM load on a hot path. Fix next. |
+| 3, Minor | A smell, a missing test, missing or wrong documentation. Fix before the release. |
+| 4, Low | A small defect with little effect. Fix before the release, after the others. |
 
 | Area key | Tab | Comes from |
 | --- | --- | --- |
@@ -249,7 +226,7 @@ Every finding carries a tag that is unique across all reports, so it can be quot
 1. **Name it `<project>_<timestamp>.html` and put it in `review/`** at the top of the project, next to `src` (in a multi-module build, next to the root build file).
    - `<project>` is `rootProject.name` from `settings.gradle(.kts)`, else the Maven `artifactId`, else the directory name. Replace anything outside `A-Z a-z 0-9 . -` with `-`.
    - `<timestamp>` comes from `date +%d-%m-%Y_%H-%M-%S`: the day first, then the time with dashes, because Windows does not allow `:` in file names. Example: `review/order-service_14-03-2026_10-15-02.html`.
-   - Create the folder with `mkdir -p review`. Every run writes a new file; never overwrite or delete an earlier report. The developer deletes reports when done with them, but `review/whitelist.json` stays.
+   - Create the folder with `mkdir -p review`. Every run writes a new file; never overwrite or delete an earlier report. The developer deletes reports when done with them. Reports are never committed.
 2. **Copy the template, then fill in the data.** Run `cp .claude/templates/code-review-report.html review/<name>`, then use `Edit` on the copy to replace the single line `{"placeholder": true}` with the report data as one line of JSON. Change nothing else: the template already holds the tabs, the summary page, the scoring, the filters, the tracking tags with their copy buttons and Jira fields, the "Resolved" tick boxes and the light and dark theme button. If the template file is missing, say so and give the full findings in the chat instead.
 3. **The data** has this shape:
 
@@ -288,14 +265,13 @@ Every finding carries a tag that is unique across all reports, so it can be quot
      "good": ["What was done well."],
      "checks": [{"name": "./gradlew pmdMain", "ran": true, "result": "12 findings"}],
      "limitations": ["What was sampled or skipped, and why."],
-     "coverageByClass": [{"className": "LegacyExporter", "instruction": 12.0, "branch": 0.0, "missedLines": 140}],
-     "whitelisted": [{"tag": "ORDER-SERVICE-1700000000000", "ticket": "ABC-482", "area": "tests", "className": "LegacyExporter", "title": "LegacyExporter is 12% covered", "reason": "Scheduled for removal."}]
+     "coverageByClass": [{"className": "LegacyExporter", "instruction": 12.0, "branch": 0.0, "missedLines": 140}]
    }
    ```
 
    - **`code` is the code of concern, copied exactly from the file:** the offending lines with two or three lines of context, `start` being the real line number of the first line, and `highlight` listing the line numbers that are the actual problem. Every finding that points at code has one.
-   - **`rule`** is a short, stable name for the kind of problem: the PMD rule name for a PMD finding, `spotless-format`, `jacoco-coverage`, or a kebab-case name such as `returns-null` or `missing-javadoc`. Use the same name for the same kind of problem every time; the whitelist matches on it.
-   - **`coverageByClass`** lists up to 15 of the least-covered classes in the target. **`whitelisted`** lists the entries that matched in this run, with the tag from the whitelist file.
+   - **`rule`** is a short, stable name for the kind of problem: the PMD rule name for a PMD finding, `spotless-format`, `jacoco-coverage`, or a kebab-case name such as `returns-null` or `missing-javadoc`. Use the same name for the same kind of problem every time.
+   - **`coverageByClass`** lists up to 15 of the least-covered classes in the target.
    - **`explain`** is on every finding: the plain-words explanation, steps to reproduce, the animated before-and-after sequence diagrams, an optional animated diagram and the fix plan. Its shape, and how much each finding needs, are set out in `.claude/references/finding-explanations.md`; read it before writing any. The report shows it under each finding as "Explain it simply", open by default for priority 1.
    - **`confidence`** is `High`, `Medium` or `Low`, from step 5. **`validation`** is required for priority 1 and 2 findings. **`limitations`** carries the limits written down in step 5. **`good`** includes security controls and design choices that are sound and should be kept.
    - **`gates[].status`** is `pass`, `fail`, `missing` or `not-run`.
@@ -312,14 +288,13 @@ The summary page of the report shows the overall score and grade, the verdict, t
 
 Keep it short; the detail is in the report.
 
-- The verdict: **Approve**, **Approve with optional changes** or **Request changes**.
+- The verdict: **Approve** when there is no finding at all, otherwise **Request changes**. There is nothing in between.
 - The report's path, and that it opens in any browser.
 - The number of findings per priority, and the coverage numbers.
 - The first five changes to make, in priority order, each with its tracking tag and `file:line`.
 - The checks that couldn't run, with the command for each, and what was sampled or skipped.
-- How many findings were left out because they are whitelisted, and any whitelist entry that can be removed.
-- **What happens next is the developer's choice.** Offer the three options: fix a finding, run `spotlessApply` for the formatting ones, or accept one with `/code-review whitelist <tag> <ticket> <reason>`.
-- If the reports aren't ignored by git, suggest adding `review/*.html` to `.gitignore`, which keeps the reports out and `review/whitelist.json` in, so the team shares one whitelist. Don't edit `.gitignore` unless asked.
+- **What happens next:** offer to fix the findings, in priority order, and to run `spotlessApply` for the formatting ones. Don't offer to leave any of them.
+- If `/review/` isn't in the repository's `.gitignore`, suggest adding it: reports stay on the machine that made them. Don't edit `.gitignore` unless asked, and never commit a report.
 
 ## Avoid these errors
 

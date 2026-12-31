@@ -217,7 +217,7 @@ circle.pulse { fill: var(--pulse); }
     { key: "jvm", label: "JVM load", short: "JVM", weight: 10 },
     { key: "improve", label: "Improvements", short: "Improve", weight: 0 }
   ];
-  var PRIORITY = { 1: "P1 Blocker", 2: "P2 Major", 3: "P3 Minor", 4: "P4 Optional" };
+  var PRIORITY = { 1: "P1 Blocker", 2: "P2 Major", 3: "P3 Minor", 4: "P4 Low" };
   var PENALTY = { 1: 25, 2: 10, 3: 3, 4: 1 };
   var PRIORITIES = [1, 2, 3, 4];
   var findings = (data.findings || []).slice().sort(function (a, b) { return a.priority - b.priority; });
@@ -895,13 +895,6 @@ circle.pulse { fill: var(--pulse); }
     if (data.checks && data.checks.length) {
       s.appendChild(el("h2", { text: "Checks" }));
       s.appendChild(table(["Check", "Ran", "Result"], data.checks.map(function (c) { return [c.name, c.ran ? "yes" : "no", c.result || ""]; })));
-    }
-    if (data.whitelisted && data.whitelisted.length) {
-      s.appendChild(el("h2", { text: "Whitelisted, not reported (" + data.whitelisted.length + ")" }));
-      s.appendChild(table(["Tag", "Ticket", "Area", "Class", "Accepted finding", "Reason"], data.whitelisted.map(function (w) {
-        return [td(el("span", { "class": "tag", text: w.tag || "" })), w.ticket || "", areaLabel(w.area), w.className || "", w.title || "", w.reason || ""];
-      })));
-      s.appendChild(el("div", { "class": "note", text: "These findings were accepted by the team and are left out of the tabs and the score. Remove an entry from review/whitelist.json and it is reported again." }));
     }
     if (data.limitations && data.limitations.length) {
       s.appendChild(el("h2", { text: "Limits of this review" }));
